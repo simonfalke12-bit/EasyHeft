@@ -106,3 +106,8 @@ create policy "eigene Tage ändern" on public.day_entries for update
 drop policy if exists "eigene Tage löschen" on public.day_entries;
 create policy "eigene Tage löschen" on public.day_entries for delete
   using (auth.uid() = user_id and not public.week_locked(user_id, day));
+
+-- Zugriff für die App freigeben (die Regeln oben bestimmen, wer was sieht)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.weeks, public.day_entries to authenticated;
+grant execute on function public.week_locked(uuid, date) to authenticated;
