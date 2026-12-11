@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { addDays, mondayOf } from './lib/dates';
+import { allWeeks, daysOfWeek, isLocked, weekInfo, type Data } from './lib/model';
+import { store, type User } from './lib/store';
+import { ABSENT, isDone, type DayEntry, type Profile } from './lib/types';
+import { Icon, I } from './lib/ui';
+import Auth from './screens/Auth';
+import Setup from './screens/Setup';
+import Home from './screens/Home';
+import WeekView from './screens/WeekView';
+import DayView from './screens/DayView';
+
+type Theme = 'light' | 'dark';
+function useHash() {
+  const [h, setH] = useState(location.hash || '#/');
+  useEffect(() => { const f = () => { setH(location.hash || '#/'); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  return h;
+}
+const go = (h: string) => { if (location.hash !== h) location.hash = h; };
+
+export default function App() {
+  const [theme, setThemeS] = useState<Theme>(() => (localStorage.getItem('easyheft-theme') as Theme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  const setTheme = (t: Theme) => { setThemeS(t); localStorage.setItem('easyheft-theme', t); };
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [data, setData] = useState<Data>({ weeks: {}, entries: {} });
+  const [loadErr, setLoadErr] = useState('');
+  const [toast, setToast] = useState('');
+  const hash = useHash();
+
+  useEffect(() => {
+    store.currentUser().then(setUser);
+    return store.onAuth((u) => setUser(u));
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoadErr('');
+    try {
+      const p = await store.getProfile();
+      setProfile(p);
+      const all = await store.loadAll();
+      setData({ weeks: Object.fromEntries(all.weeks.map((w) => [w.week_start, w])), entries: Object.fromEntries(all.entries.map((e) => [e.day, e])) });
+    } catch (x) { setLoadErr((x as Error).message); }
+  }, []);
+  useEffect(() => { if (user) load(); else { setProfile(null); setData({ weeks: {}, entries: {} }); } }, [user, load]);
+
+  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(''), 1800); };
+  const weeks = useMemo(() => (profile?.setup_done ? allWeeks(profile, data) : []), [profile, data]);
+
+  const saveEntry = async (e: DayEntry) => {
+    await store.saveEntry(e);
+    setData((d) => ({ ...d, entries: { ...d.entries, [e.day]: e } }));
+  };
+  const removeDay = async (day: string) => {
+    await store.deleteEntry(day);
+    setData((d) => { const entries = { ...d.entries }; delete entries[day]; return { ...d, entries }; });
+  };
+  const saveSite = async (monday: string, site: string) => {
+    const w = data.weeks[monday] ?? { week_start: monday, site: '', status: 'entwurf' as const, feedback: null };
+    await store.saveWeek({ ...w, site });
+    setData((d) => ({ ...d, weeks: { ...d.weeks, [monday]: { ...w, site } } }));
+    flash('Baustelle gespeichert');
+  };
+
+  const cls = theme === 'dark' ? 'd' : 'l';
+  const name = profile ? (profile.first_name + ' ' + profile.last_name).trim() : '';
+  const initials = profile ? ((profile.first_name[0] ?? '') + (profile.last_name[0] ?? '')).toUpperCase() : '';
+
+  let body;
+  if (user === undefined) body = <div className="center muted">Lädt …</div>;
+  else if (!user) body = <Auth theme={theme} setTheme={setTheme} />;
+  else if (loadErr) body = <div className="center"><div className="authbox"><div className="alert">{loadErr}</div><button className="btn" onClick={load}>Nochmal versuchen</button></div></div>;
+  else if (!profile) body = <div className="center muted">Lädt …</div>;
+  else if (profile.role === 'ausbilder') body = (
+    <main className="page" style={{ maxWidth: 700 }}>
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h1>Ausbilder-Bereich</h1>
+        <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>Dein Konto ist angelegt. Hier siehst du bald die abgegebenen Berichte deiner Azubis, kannst sie abhaken, Feedback geben und monatlich unterschreiben. Dieser Bereich wird gerade gebaut.</p>
+      </section>
+    </main>
+  );
+  else if (!profile.setup_done) body = <Setup profile={profile} onDone={async (p) => { await store.saveProfile(p); setProfile({ ...profile, ...p }); go('#/'); }} />;
+  else {
+    const m = hash.match(/^#\/(woche|tag)\/(\d{4}-\d{2}-\d{2})$/);
+    if (m && m[1] === 'woche') {
+      const monday = mondayOf(m[2]);
+      const idx = weeks.findIndex((w) => w.monday === monday);
+      const w = idx >= 0 ? weeks[idx] : weekInfo(monday, profile, data);
+      body = <WeekView w={w} profile={profile} prev={weeks[idx - 1]?.monday} next={weeks[idx + 1]?.monday} go={go}
+        saveSite={(s) => saveSite(monday, s)}
+        addWeekend={async (day) => { await saveEntry({ day, place: 'Betrieb', hours: 8, text: '', notes: '' }); go('#/tag/' + day); }}
+        removeDay={removeDay} />;
+    } else if (m && m[1] === 'tag') {
+      const day = m[2];
+      const monday = mondayOf(day);
+      // Alle Tage aller Wochen in Reihenfolge, für ‹ › und "Wie gestern"
+      const flat = weeks.flatMap((w) => w.days.map((d) => d.day));
+      const i = flat.indexOf(day);
+      const lastDone = flat.slice(0, i < 0 ? 0 : i).reverse().map((d) => data.entries[d]).find((e) => e && isDone(e) && !ABSENT.includes(e.place));
+      const locked = isLocked(data.weeks[monday]?.status ?? 'entwurf');
+      body = <DayView day={day} entry={data.entries[day]} locked={locked} prevDay={flat[i - 1]} nextDay={flat[i + 1]} lastDone={lastDone} go={go} save={saveEntry}
+        onSaved={(d) => {
+          flash('Gespeichert');
+          const wd = daysOfWeek(monday, profile, { ...data.entries });
+          const nextOpen = wd.find((x) => x > d && !isDone(data.entries[x]) && x <= addDays(new Date().toISOString().slice(0, 10), 0));
+          go(nextOpen ? '#/tag/' + nextOpen : '#/woche/' + monday);
+        }} />;
+    } else body = <Home profile={profile} weeks={weeks} go={go} />;
+  }
+
+  return (
+    <div className={'app ' + cls}>
+      {store.local && <div className="banner">Testmodus: Daten werden nur auf diesem Gerät gespeichert.</div>}
+      <header className="top">
+        <button className="logo" onClick={() => go('#/')} aria-label="EasyHeft Startseite">
+          <span className="mark"><Icon d={I.book} size={20} stroke="#1D4ED8" /></span>
+          <span><b>Easy</b>Heft</span>
+        </button>
+        <div className="topright">
+          <button className="roundbtn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Helle Darstellung' : 'Dunkle Darstellung'}>
+            <Icon d={theme === 'dark' ? I.sun : I.moon} size={20} />
+          </button>
+          {user && profile && <>
+            {name && <div className="who"><div>{name}</div><div>{profile.role === 'ausbilder' ? 'Ausbilder/in' : profile.beruf}</div></div>}
+            <button className="avatar" title="Abmelden" aria-label="Abmelden" onClick={() => { if (confirm('Abmelden?')) { store.signOut(); go('#/'); } }}>{initials || <Icon d={I.logout} size={18} />}</button>
+          </>}
+        </div>
+      </header>
+      {body}
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </div>
+  );
+}
