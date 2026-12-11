@@ -1,0 +1,11 @@
+{
+  "name": "EasyHeft",
+  "short_name": "EasyHeft",
+  "description": "Dein Berichtsheft. Einfach einsprechen.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EEF2F8",
+  "theme_color": "#1D4ED8",
+  "lang": "de",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
