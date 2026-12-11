@@ -2,8 +2,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { DayEntry, Profile, Role, Week } from './types';
 
-const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Öffentliche Werte (dürfen im Browser stehen; Schutz läuft über die Regeln in schema.sql).
+// VITE_LOCAL=1 erzwingt den Testmodus ohne Server.
+const LOCAL = import.meta.env.VITE_LOCAL === '1';
+const URL = LOCAL ? undefined : (import.meta.env.VITE_SUPABASE_URL as string | undefined) || 'https://koofpwxduumcndfgrtve.supabase.co';
+const KEY = LOCAL ? undefined : (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || 'sb_publishable_SiFwT1bxzHWhhd56rqqalA_VccoHfze';
 
 export interface User { id: string; email: string; }
 export interface Store {

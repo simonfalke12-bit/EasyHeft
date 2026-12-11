@@ -8,9 +8,9 @@ React-Web-App (Vite) · Daten und Login bei Supabase (EU, Frankfurt) · online �
 ## Einrichten (einmalig)
 1. **Supabase:** Projekt in Region Frankfurt anlegen. Im *SQL Editor* den Inhalt von `supabase/schema.sql` einfügen und *Run* drücken.
    Unter *Authentication → Sign In / Providers → Email* „Confirm email“ ausschalten.
-2. **Vercel:** „Add New → Project“, dieses Repository importieren. Unter *Environment Variables* `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` eintragen (siehe `.env.example`), dann *Deploy*.
+2. **Vercel:** „Add New → Project“, dieses Repository importieren, *Deploy*. Supabase-Adresse und öffentlicher (publishable) Schlüssel stehen in `src/lib/store.ts`.
 
-Ohne diese zwei Werte startet die App im **Testmodus**: Alles funktioniert, aber die Daten bleiben nur im Browser.
+Mit `VITE_LOCAL=1` startet die App im **Testmodus**: Alles funktioniert, aber die Daten bleiben nur im Browser.
 
 ## Lokal starten (für Entwickler)
 ```
