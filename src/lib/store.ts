@@ -12,6 +12,8 @@ export interface User { id: string; email: string; }
 export interface Store {
   local: boolean;
   currentUser(): Promise<User | null>;
+  token(): Promise<string | null>;
+  saveEntries(es: DayEntry[]): Promise<void>;
   onAuth(cb: (u: User | null) => void): () => void;
   signUp(email: string, password: string, role: Role): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
@@ -59,6 +61,13 @@ function supabaseStore(sb: SupabaseClient): Store {
       const { data } = await sb.auth.getSession();
       const u = data.session?.user;
       return u ? { id: u.id, email: u.email ?? '' } : null;
+    },
+    async token() { const { data } = await sb.auth.getSession(); return data.session?.access_token ?? null; },
+    async saveEntries(es) {
+      if (!es.length) return;
+      const id = await uid();
+      const now = new Date().toISOString();
+      await check(sb.from('day_entries').upsert(es.map((e) => ({ ...e, user_id: id, updated_at: now }))));
     },
     onAuth(cb) {
       const { data } = sb.auth.onAuthStateChange((_e, s) => cb(s?.user ? { id: s.user.id, email: s.user.email ?? '' } : null));
@@ -111,6 +120,8 @@ function localStore(): Store {
   return {
     local: true,
     async currentUser() { return read().user; },
+    async token() { return null; },
+    async saveEntries(es) { const db = read(); const days = new Set(es.map((e) => e.day)); write({ ...db, entries: db.entries.filter((x) => !days.has(x.day)).concat(es) }); },
     onAuth(cb) { listeners.push(cb); return () => { listeners = listeners.filter((l) => l !== cb); }; },
     async signUp(email, _pw, role) {
       const db = read();

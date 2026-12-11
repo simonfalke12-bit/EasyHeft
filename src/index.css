@@ -119,3 +119,13 @@ textarea.report:focus,.field input:focus{outline:none;border-color:var(--brand)}
   .rolecards{grid-template-columns:1fr}
   .weeks{grid-template-columns:1fr}
 }
+.speakbox{display:flex;flex-direction:column;gap:12px;background:var(--soft);border-radius:18px;padding:16px}
+.mic{width:72px;height:72px;border-radius:36px;border:none;background:var(--brand);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mic.rec{background:#B91C1C;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}70%{box-shadow:0 0 0 22px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
+@keyframes blink{50%{opacity:.3}}
+.blink{color:#B91C1C;animation:blink 1s infinite}
+textarea.report.notes{min-height:120px;font-size:17px}
+.sheetbg{position:fixed;inset:0;background:rgba(14,22,38,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.sheet{width:100%;max-width:560px;display:flex;flex-direction:column;gap:16px}
+.field input[type=date]{font-size:16px}

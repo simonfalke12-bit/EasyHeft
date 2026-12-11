@@ -2,27 +2,42 @@ import { useEffect, useRef, useState } from 'react';
 import { NAMES7, dow, fmtNum, isoWeek } from '../lib/dates';
 import { ABSENT, PLACES, type DayEntry, type Place } from '../lib/types';
 import { Icon, I, PLACE_ICON } from '../lib/ui';
+import { splitBullets, useSpeech } from '../lib/speech';
+import { aiReport } from '../lib/ai';
 
 interface Props {
-  day: string; entry?: DayEntry; locked: boolean; prevDay?: string; nextDay?: string; lastDone?: DayEntry;
+  day: string; beruf: string; entry?: DayEntry; locked: boolean; prevDay?: string; nextDay?: string; lastDone?: DayEntry;
   go: (h: string) => void; save: (e: DayEntry) => Promise<void>; onSaved: (day: string) => void;
 }
 
-export default function DayView({ day, entry, locked, prevDay, nextDay, lastDone, go, save, onSaved }: Props) {
+export default function DayView({ day, beruf, entry, locked, prevDay, nextDay, lastDone, go, save, onSaved }: Props) {
   const [place, setPlace] = useState<Place>(entry?.place ?? 'Betrieb');
   const [hours, setHours] = useState(entry?.hours ?? 8);
   const [text, setText] = useState(entry?.text ?? '');
+  const [notes, setNotes] = useState(entry?.notes ?? '');
+  const [gen, setGen] = useState(false);
+  const [genNote, setGenNote] = useState('');
+  const speech = useSpeech((t) => setNotes((n) => [n.trim(), ...splitBullets(t)].filter(Boolean).join('\n')));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const loaded = useRef(day);
   useEffect(() => {
     loaded.current = day;
-    setPlace(entry?.place ?? 'Betrieb'); setHours(entry?.hours ?? 8); setText(entry?.text ?? ''); setErr('');
+    setPlace(entry?.place ?? 'Betrieb'); setHours(entry?.hours ?? 8); setText(entry?.text ?? ''); setNotes(entry?.notes ?? ''); setErr(''); setGenNote(''); speech.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);
 
   const absent = ABSENT.includes(place);
-  const dirty = place !== (entry?.place ?? 'Betrieb') || hours !== (entry?.hours ?? 8) || text !== (entry?.text ?? '');
+  const dirty = place !== (entry?.place ?? 'Betrieb') || hours !== (entry?.hours ?? 8) || text !== (entry?.text ?? '') || notes !== (entry?.notes ?? '');
+  const bullets = notes.split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+
+  async function makeText() {
+    if (!bullets.length || gen) return;
+    if (text.trim() && !confirm('Den vorhandenen Text durch einen neuen ersetzen?')) return;
+    speech.stop(); setGen(true); setGenNote('');
+    const r = await aiReport(bullets, NAMES7[dow(day)], place, beruf);
+    setText(r.text); setGenNote(r.note ?? ''); setGen(false);
+  }
   const canSave = !locked && (absent || text.trim().length > 0 || !!entry);
 
   async function doSave(then?: string) {
@@ -30,7 +45,8 @@ export default function DayView({ day, entry, locked, prevDay, nextDay, lastDone
     if (!dirty || (!absent && !text.trim() && !entry)) { if (then) go(then); return; }
     setBusy(true); setErr('');
     try {
-      await save({ day, place, hours: absent ? 0 : hours, text: absent ? '' : text.trim(), notes: entry?.notes ?? '' });
+      speech.stop();
+      await save({ day, place, hours: absent ? 0 : hours, text: absent ? '' : text.trim(), notes: absent ? '' : notes.trim() });
       if (then) go(then); else onSaved(day);
     } catch (x) { setErr((x as Error).message); }
     finally { setBusy(false); }
@@ -79,11 +95,33 @@ export default function DayView({ day, entry, locked, prevDay, nextDay, lastDone
               </button>
             )}
           </div>
-          <label className="field">Was hast du gemacht?
+          <div className="speakbox">
+            <div className="row between wrap">
+              <div className="fieldlabel" style={{ margin: 0 }}>Deine Stichpunkte</div>
+              <span className="muted" style={{ fontSize: 13 }}>Einsprechen, tippen oder mit dem Pencil schreiben</span>
+            </div>
+            <div className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
+              <button type="button" disabled={locked} className={'mic' + (speech.rec ? ' rec' : '')} onClick={speech.toggle} aria-label={speech.rec ? 'Aufnahme stoppen' : 'Einsprechen'}>
+                <Icon d={speech.rec ? I.stop : I.mic} size={30} stroke="#fff" />
+              </button>
+              <div className="grow">
+                <textarea className="report notes" disabled={locked} value={notes} onChange={(e) => setNotes(e.target.value)}
+                  placeholder={'Tipp auf das Mikrofon und erzähl, z. B.:\nBordsteine gesetzt, Höhen mit dem Nivelliergerät geprüft, dann Beton für die Rückenstütze angemischt'} />
+                {speech.rec && <div className="muted" style={{ fontSize: 15, marginTop: 6 }}><span className="blink">●</span> Ich höre zu … {speech.interim}</div>}
+                {speech.error && <div className="alert" style={{ marginTop: 8 }}>{speech.error}</div>}
+              </div>
+            </div>
+            {!locked && (
+              <button type="button" className="btn" style={{ alignSelf: 'flex-start' }} disabled={!bullets.length || gen} onClick={makeText}>
+                <Icon d={I.spark} /> {gen ? 'Text wird geschrieben …' : text.trim() ? 'Text neu erstellen' : 'Text erstellen'}
+              </button>
+            )}
+          </div>
+          <label className="field">Berichtstext
             <textarea className="report" disabled={locked} value={text} onChange={(e) => setText(e.target.value)}
-              placeholder={place === 'Berufsschule' ? 'z. B. Lernfeld 7: Entwässerung von Verkehrsflächen …' : 'z. B. Bordsteine gesetzt, Höhen mit dem Nivelliergerät geprüft …'} />
+              placeholder={place === 'Berufsschule' ? 'z. B. Lernfeld 7: Entwässerung von Verkehrsflächen …' : 'Hier erscheint dein fertiger Text. Du kannst ihn auch direkt selbst schreiben.'} />
           </label>
-          <div className="muted" style={{ fontSize: 14 }}>Tipp fürs iPad: Mit dem Apple Pencil einfach ins Feld schreiben, die Schrift wird automatisch zu Text. Einsprechen mit KI-Text kommt im nächsten Schritt.</div>
+          {genNote && <div className="muted" style={{ fontSize: 14 }}>{genNote}</div>}
         </>}
 
         {lastDone && !absent && (

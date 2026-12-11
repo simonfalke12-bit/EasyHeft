@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { addDays, mondayOf } from './lib/dates';
+import { addDays, dow, mondayOf, today } from './lib/dates';
 import { allWeeks, daysOfWeek, isLocked, weekInfo, type Data } from './lib/model';
 import { store, type User } from './lib/store';
 import { ABSENT, isDone, type DayEntry, type Profile } from './lib/types';
@@ -9,6 +9,7 @@ import Setup from './screens/Setup';
 import Home from './screens/Home';
 import WeekView from './screens/WeekView';
 import DayView from './screens/DayView';
+import AbsenceSheet from './screens/AbsenceSheet';
 
 type Theme = 'light' | 'dark';
 function useHash() {
@@ -26,6 +27,7 @@ export default function App() {
   const [data, setData] = useState<Data>({ weeks: {}, entries: {} });
   const [loadErr, setLoadErr] = useState('');
   const [toast, setToast] = useState('');
+  const [absence, setAbsence] = useState<string | null>(null);
   const hash = useHash();
 
   useEffect(() => {
@@ -54,6 +56,18 @@ export default function App() {
   const removeDay = async (day: string) => {
     await store.deleteEntry(day);
     setData((d) => { const entries = { ...d.entries }; delete entries[day]; return { ...d, entries }; });
+  };
+  const saveAbsence = async (type: DayEntry['place'], from: string, to: string) => {
+    const es: DayEntry[] = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      if (dow(d) >= 5) continue;
+      if (isLocked(data.weeks[mondayOf(d)]?.status ?? 'entwurf')) continue;
+      es.push({ day: d, place: type, hours: 0, text: '', notes: data.entries[d]?.notes ?? '' });
+    }
+    await store.saveEntries(es);
+    setData((dd) => ({ ...dd, entries: { ...dd.entries, ...Object.fromEntries(es.map((e) => [e.day, e])) } }));
+    flash(es.length + (es.length === 1 ? ' Tag' : ' Tage') + ' als ' + type + ' eingetragen');
+    return es.length;
   };
   const saveSite = async (monday: string, site: string) => {
     const w = data.weeks[monday] ?? { week_start: monday, site: '', status: 'entwurf' as const, feedback: null };
@@ -87,7 +101,7 @@ export default function App() {
       const idx = weeks.findIndex((w) => w.monday === monday);
       const w = idx >= 0 ? weeks[idx] : weekInfo(monday, profile, data);
       body = <WeekView w={w} profile={profile} prev={weeks[idx - 1]?.monday} next={weeks[idx + 1]?.monday} go={go}
-        saveSite={(s) => saveSite(monday, s)}
+        saveSite={(s) => saveSite(monday, s)} openAbsence={() => setAbsence(monday)}
         addWeekend={async (day) => { await saveEntry({ day, place: 'Betrieb', hours: 8, text: '', notes: '' }); go('#/tag/' + day); }}
         removeDay={removeDay} />;
     } else if (m && m[1] === 'tag') {
@@ -98,11 +112,11 @@ export default function App() {
       const i = flat.indexOf(day);
       const lastDone = flat.slice(0, i < 0 ? 0 : i).reverse().map((d) => data.entries[d]).find((e) => e && isDone(e) && !ABSENT.includes(e.place));
       const locked = isLocked(data.weeks[monday]?.status ?? 'entwurf');
-      body = <DayView day={day} entry={data.entries[day]} locked={locked} prevDay={flat[i - 1]} nextDay={flat[i + 1]} lastDone={lastDone} go={go} save={saveEntry}
+      body = <DayView day={day} beruf={profile.beruf ?? ''} entry={data.entries[day]} locked={locked} prevDay={flat[i - 1]} nextDay={flat[i + 1]} lastDone={lastDone} go={go} save={saveEntry}
         onSaved={(d) => {
           flash('Gespeichert');
           const wd = daysOfWeek(monday, profile, { ...data.entries });
-          const nextOpen = wd.find((x) => x > d && !isDone(data.entries[x]) && x <= addDays(new Date().toISOString().slice(0, 10), 0));
+          const nextOpen = wd.find((x) => x > d && !isDone(data.entries[x]) && x <= today());
           go(nextOpen ? '#/tag/' + nextOpen : '#/woche/' + monday);
         }} />;
     } else body = <Home profile={profile} weeks={weeks} go={go} />;
@@ -127,6 +141,7 @@ export default function App() {
         </div>
       </header>
       {body}
+      {absence && <AbsenceSheet from0={absence} onClose={() => setAbsence(null)} onSave={saveAbsence} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );

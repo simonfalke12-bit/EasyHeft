@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { NAMES7, addDays, fmtShort } from '../lib/dates';
 import { isLocked, type WeekInfo } from '../lib/model';
 import type { Profile } from '../lib/types';
-import { Icon, I, PlaceIcon } from '../lib/ui';
+import { Icon, I, PLACE_ICON, PlaceIcon } from '../lib/ui';
 
 interface Props {
   w: WeekInfo; profile: Profile; prev?: string; next?: string; go: (h: string) => void;
-  saveSite: (site: string) => Promise<void>; addWeekend: (day: string) => Promise<void>; removeDay: (day: string) => Promise<void>;
+  saveSite: (site: string) => Promise<void>; openAbsence: () => void; addWeekend: (day: string) => Promise<void>; removeDay: (day: string) => Promise<void>;
 }
 
-export default function WeekView({ w, profile, prev, next, go, saveSite, addWeekend, removeDay }: Props) {
+export default function WeekView({ w, profile, prev, next, go, saveSite, openAbsence, addWeekend, removeDay }: Props) {
   const [site, setSite] = useState(w.site);
   useEffect(() => setSite(w.site), [w.monday, w.site]);
   const locked = isLocked(w.status);
@@ -66,6 +66,7 @@ export default function WeekView({ w, profile, prev, next, go, saveSite, addWeek
       </div>
       {!locked && (
         <div className="row wrap">
+          <button className="btn ghost small" onClick={openAbsence}><Icon d={PLACE_ICON.Urlaub} size={18} /> Urlaub / Krank (Zeitraum)</button>
           {!has(sat) && <button className="btn ghost small" onClick={() => addWeekend(sat)}><Icon d={I.plus} size={18} /> Samstag</button>}
           {!has(sun) && <button className="btn ghost small" onClick={() => addWeekend(sun)}><Icon d={I.plus} size={18} /> Sonntag</button>}
         </div>
