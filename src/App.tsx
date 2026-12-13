@@ -4,7 +4,8 @@ import { allWeeks, daysOfWeek, isLocked, weekInfo, type Data } from './lib/model
 import { store, type User } from './lib/store';
 import { ABSENT, isDone, type DayEntry, type Profile } from './lib/types';
 import { Icon, I } from './lib/ui';
-import Auth from './screens/Auth';
+import Auth, { NewPassword } from './screens/Auth';
+import { Datenschutz, Impressum, LegalLinks } from './screens/Legal';
 import Setup from './screens/Setup';
 import Home from './screens/Home';
 import WeekView from './screens/WeekView';
@@ -41,9 +42,12 @@ export default function App() {
   }, []);
   const hash = useHash();
 
+  const [recovery, setRecovery] = useState(false);
   useEffect(() => {
     store.currentUser().then(setUser);
-    return store.onAuth((u) => setUser(u));
+    const a = store.onAuth((u) => setUser(u));
+    const r = store.onRecovery(() => { setRecovery(true); history.replaceState(null, '', location.pathname + '#/'); });
+    return () => { a(); r(); };
   }, []);
 
   const load = useCallback(async () => {
@@ -99,7 +103,10 @@ export default function App() {
   const initials = profile ? ((profile.first_name[0] ?? '') + (profile.last_name[0] ?? '')).toUpperCase() : '';
 
   let body;
-  if (user === undefined) body = <div className="center muted">Lädt …</div>;
+  if (hash === '#/impressum') body = <Impressum />;
+  else if (hash === '#/datenschutz') body = <Datenschutz />;
+  else if (recovery && user) body = <NewPassword onDone={() => { setRecovery(false); flash('Neues Passwort gespeichert'); go('#/'); }} />;
+  else if (user === undefined) body = <div className="center muted">Lädt …</div>;
   else if (!user) body = <Auth theme={theme} setTheme={setTheme} />;
   else if (loadErr) body = <div className="center"><div className="authbox"><div className="alert">{loadErr}</div><button className="btn" onClick={load}>Nochmal versuchen</button></div></div>;
   else if (!profile) body = <div className="center muted">Lädt …</div>;
@@ -158,6 +165,7 @@ export default function App() {
         </div>
       </header>
       {body}
+      {user && !hash.startsWith('#/druck') && <LegalLinks />}
       {absence && <AbsenceSheet from0={absence} onClose={() => setAbsence(null)} onSave={saveAbsence} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>

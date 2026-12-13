@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { store } from '../lib/store';
 import type { Role } from '../lib/types';
 import { Icon, I } from '../lib/ui';
+import { LegalLinks } from './Legal';
 
 export default function Auth({ theme, setTheme }: { theme: string; setTheme: (t: 'light' | 'dark') => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('register');
@@ -10,6 +11,14 @@ export default function Auth({ theme, setTheme }: { theme: string; setTheme: (t:
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState('');
+  async function forgot() {
+    setErr(''); setInfo('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setErr('Gib oben deine E-Mail-Adresse ein, dann schicken wir dir einen Link.');
+    setBusy(true);
+    try { await store.resetPassword(email.trim()); setInfo('Wenn es ein Konto mit dieser E-Mail gibt, kommt gleich eine Mail mit einem Link. Schau auch im Spam-Ordner nach.'); }
+    catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -61,7 +70,10 @@ export default function Auth({ theme, setTheme }: { theme: string; setTheme: (t:
           <input type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="mindestens 6 Zeichen" />
         </label>
         {err && <div className="alert" role="alert">{err}</div>}
+        {info && <div className="okbar" role="status">{info}</div>}
         <button className="btn" disabled={busy}>{busy ? 'Einen Moment …' : mode === 'register' ? 'Konto anlegen' : 'Anmelden'}</button>
+        {mode === 'login' && <button type="button" className="linkbtn" disabled={busy} onClick={forgot}>Passwort vergessen?</button>}
+        {mode === 'register' && <div className="muted" style={{ fontSize: 13, textAlign: 'center' }}>Wie wir mit deinen Daten umgehen, steht in der <a href="#/datenschutz">Datenschutzerklärung</a>.</div>}
         <div className="row" style={{ justifyContent: 'center' }}>
           <span className="muted" style={{ fontSize: 15, fontWeight: 600 }}>Darstellung</span>
           <div className="tabs" style={{ width: 200 }}>
@@ -69,6 +81,32 @@ export default function Auth({ theme, setTheme }: { theme: string; setTheme: (t:
             <button type="button" className={theme === 'dark' ? 'on' : ''} onClick={() => setTheme('dark')}>Dunkel</button>
           </div>
         </div>
+        <LegalLinks />
+      </form>
+    </div>
+  );
+}
+
+export function NewPassword({ onDone }: { onDone: () => void }) {
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setErr('');
+    if (pw.length < 6) return setErr('Das Passwort muss mindestens 6 Zeichen haben.');
+    if (pw !== pw2) return setErr('Die beiden Passwörter sind nicht gleich.');
+    setBusy(true);
+    try { await store.updatePassword(pw); onDone(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <div className="center">
+      <form className="authbox" onSubmit={submit}>
+        <h1>Neues Passwort festlegen</h1>
+        <label className="field">Neues Passwort<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="mindestens 6 Zeichen" /></label>
+        <label className="field">Nochmal eingeben<input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
+        {err && <div className="alert" role="alert">{err}</div>}
+        <button className="btn" disabled={busy}>{busy ? 'Einen Moment …' : 'Passwort speichern'}</button>
       </form>
     </div>
   );

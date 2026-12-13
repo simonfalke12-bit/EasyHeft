@@ -20,6 +20,9 @@ export interface Store {
   signUp(email: string, password: string, role: Role): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  updatePassword(pw: string): Promise<void>;
+  onRecovery(cb: () => void): () => void;
   getProfile(): Promise<Profile | null>;
   saveProfile(p: Partial<Profile>): Promise<void>;
   loadAll(): Promise<{ weeks: Week[]; entries: DayEntry[] }>;
@@ -48,6 +51,7 @@ function germanError(msg: string): string {
   if (/already registered|already been registered/i.test(msg)) return 'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.';
   if (/Password should be at least/i.test(msg)) return 'Das Passwort muss mindestens 6 Zeichen haben.';
   if (/Email not confirmed/i.test(msg)) return 'Die E-Mail ist noch nicht bestätigt.';
+  if (/New password should be different/i.test(msg)) return 'Das neue Passwort muss sich vom alten unterscheiden.';
   if (/rate limit/i.test(msg)) return 'Zu viele Versuche. Bitte kurz warten.';
   if (/Could not find the function|schema cache/i.test(msg)) return 'Der Ausbilder-Teil ist auf dem Server noch nicht eingerichtet (etappe4.sql fehlt).';
   if (/row-level security|violates/i.test(msg)) return 'Diese Woche ist abgegeben und kann nicht mehr geändert werden.';
@@ -91,6 +95,14 @@ function supabaseStore(sb: SupabaseClient): Store {
     },
     async signIn(email, password) { await check(sb.auth.signInWithPassword({ email, password })); },
     async signOut() { await sb.auth.signOut(); },
+    async resetPassword(email) {
+      await check(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' }));
+    },
+    async updatePassword(password) { await check(sb.auth.updateUser({ password })); },
+    onRecovery(cb) {
+      const { data } = sb.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') cb(); });
+      return () => data.subscription.unsubscribe();
+    },
     async getProfile() {
       const id = await uid();
       const row = await check(sb.from('profiles').select('*').eq('id', id).maybeSingle());
@@ -188,6 +200,9 @@ function localStore(): Store {
       db.cur = email; write(db); emit();
     },
     async signOut() { write({ ...read(), cur: null }); emit(); },
+    async resetPassword() { throw new Error('Im Testmodus werden keine E-Mails verschickt.'); },
+    async updatePassword() {},
+    onRecovery() { return () => {}; },
     async getProfile() { const db = read(); return db.cur ? db.acc[db.cur]?.profile ?? null : null; },
     async saveProfile(p) { change((a) => { a.profile = { ...a.profile, ...p }; }); },
     async loadAll() { const a = me(read()); return { weeks: a.weeks, entries: a.entries }; },

@@ -1,5 +1,5 @@
 // Berechnet aus Profil + Einträgen die Wochenübersicht
-import { addDays, dow, isoWeek, mondayOf, mondaysUntilNow, today, weekRange } from './dates';
+import { addDays, dow, isoWeek, mondayOf, mondaysUntilNow, parse, today, weekRange } from './dates';
 import { ABSENT, isDone, type DayEntry, type Profile, type Week, type WeekStatus } from './types';
 
 export interface DayInfo { day: string; i: number; entry?: DayEntry; done: boolean; future: boolean; absent: boolean; }
@@ -59,3 +59,10 @@ export const readyToSubmit = (weeks: WeekInfo[]) => weeks.filter((w) => (w.statu
 export const RHYTHM = (n: number) => (n <= 1 ? 'jede Woche' : 'alle ' + n + ' Wochen');
 /** ISO-Zeitstempel -> "12.12.2026" */
 export const fmtStamp = (ts: string | null) => (ts ? new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+
+export function lehrjahrAt(p: Profile, day: string): number {
+  if (!p.start_date) return 1;
+  const s = parse(p.start_date), d = parse(day);
+  const m = (d.getFullYear() - s.getFullYear()) * 12 + d.getMonth() - s.getMonth();
+  return Math.max(1, Math.floor(m / 12) + 1);
+}

@@ -1,6 +1,7 @@
 // Druckansicht = PDF: Über "Drucken / Als PDF sichern" wird daraus eine PDF-Datei (iPad: Teilen → Drucken → PDF).
-import { MONTHS_LONG, NAMES7, fmtNum, parse, today, trainingInfo } from '../lib/dates';
-import { fmtStamp, type Data, type WeekInfo } from '../lib/model';
+import { MONTHS_LONG, NAMES7, fmtNum, today, trainingInfo } from '../lib/dates';
+import { fmtStamp, lehrjahrAt, type Data, type WeekInfo } from '../lib/model';
+import { useState } from 'react';
 import type { Profile } from '../lib/types';
 import { Icon, I } from '../lib/ui';
 
@@ -17,16 +18,27 @@ export default function Print({ kind, profile, weeks, data, go }: { kind: Kind; 
   const t = profile.start_date && profile.duration_months ? trainingInfo(profile.start_date, profile.duration_months) : null;
   const name = profile.first_name + ' ' + profile.last_name;
   const openCount = list.filter((w) => w.open > 0).length;
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
 
   return (
     <main className="page printpage">
       <div className="navhead noprint">
         <button className="iconbtn" aria-label="Zurück" onClick={() => history.back()}><Icon d={I.left} /></button>
         <div className="title"><h1>{title}</h1><div className="muted">{list.length} {list.length === 1 ? 'Woche' : 'Wochen'} · Vorschau</div></div>
-        <button className="btn" onClick={() => { document.title = title + ' – ' + name; window.print(); }}><Icon d={I.print} /> Drucken / PDF</button>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <button className="btn" disabled={busy || !list.length} onClick={async () => {
+            setBusy(true); setErr('');
+            try { const { makePdf } = await import('../lib/pdf'); await makePdf({ title, cover: kind.k === 'gesamt', profile, weeks: list }); }
+            catch (x) { if ((x as Error).name !== 'AbortError') setErr('PDF konnte nicht erstellt werden: ' + (x as Error).message); }
+            finally { setBusy(false); }
+          }}><Icon d={I.print} /> {busy ? 'Wird erstellt …' : 'PDF herunterladen'}</button>
+          <button className="btn ghost" onClick={() => { document.title = title + ' – ' + name; window.print(); }}>Drucken</button>
+        </div>
       </div>
       {openCount > 0 && <div className="alert noprint">Achtung: {openCount === 1 ? '1 Woche ist' : openCount + ' Wochen sind'} noch nicht vollständig.</div>}
-      <div className="hint noprint">Tipp: Im Druckfenster „Als PDF speichern“ wählen. Am iPad: Drucken → mit zwei Fingern auf die Vorschau aufziehen → Teilen.</div>
+      {err && <div className="alert noprint" role="alert">{err}</div>}
+      <div className="hint noprint">„PDF herunterladen“ speichert die Datei direkt. Am iPad und Handy öffnet sich das Teilen-Menü: dort „In Dateien sichern“ oder per Mail verschicken.</div>
 
       {kind.k === 'gesamt' && (
         <section className="sheetpaper">
@@ -75,9 +87,3 @@ export default function Print({ kind, profile, weeks, data, go }: { kind: Kind; 
   );
 }
 
-function lehrjahrAt(p: Profile, day: string): number {
-  if (!p.start_date) return 1;
-  const s = parse(p.start_date), d = parse(day);
-  const m = (d.getFullYear() - s.getFullYear()) * 12 + d.getMonth() - s.getMonth();
-  return Math.max(1, Math.floor(m / 12) + 1);
-}
