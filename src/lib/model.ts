@@ -40,7 +40,7 @@ export function weekInfo(monday: string, p: Profile, data: Data): WeekInfo {
 
 export function allWeeks(p: Profile, data: Data): WeekInfo[] {
   const from = p.write_from ?? mondayOf(today());
-  return mondaysUntilNow(from).map((m) => weekInfo(m, p, data));
+  return mondaysUntilNow(from).map((m) => weekInfo(m, p, data)).filter((w) => w.days.length > 0);
 }
 
 /** Wie viele Wochen hintereinander vollständig (ab der letzten fertigen Woche rückwärts) */

@@ -2,6 +2,7 @@ import { NAMES7, SHORTS7, addDays, dow, today, trainingInfo } from '../lib/dates
 import { streak, type WeekInfo } from '../lib/model';
 import type { Profile } from '../lib/types';
 import { Icon, I, Ring } from '../lib/ui';
+import { downloadIcs } from '../lib/ics';
 
 const DAYIDX: Record<string, number> = { Mo: 0, Di: 1, Mi: 2, Do: 3, Fr: 4 };
 
@@ -58,8 +59,12 @@ export default function Home({ profile, weeks, go }: { profile: Profile; weeks: 
           <div>
             <h2 style={{ fontSize: 18 }}>Nächste Abgabe {nextDeadline(profile.abgabe_tag)}</h2>
             <div className="muted" style={{ fontSize: 15, marginTop: 4, lineHeight: 1.45 }}>
-              Abgabe jeden {NAMES7[DAYIDX[profile.abgabe_tag] ?? 4]}{profile.ausbilder_name ? ' bei ' + profile.ausbilder_name : ''}. Erinnerungen aufs Handy kommen in einem späteren Schritt.
+              Abgabe jeden {NAMES7[DAYIDX[profile.abgabe_tag] ?? 4]}{profile.ausbilder_name ? ' bei ' + profile.ausbilder_name : ''}.
             </div>
+            <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => downloadIcs(profile.abgabe_tag)}>
+              <Icon d={I.bell} size={18} /> Wöchentliche Erinnerung in den Kalender
+            </button>
+            <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>Erinnert dich jeden {NAMES7[((DAYIDX[profile.abgabe_tag] ?? 4) + 6) % 7]} um 17 Uhr, einen Tag vor der Abgabe.</div>
           </div>
         </section>
       </div>

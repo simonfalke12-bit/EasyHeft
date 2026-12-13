@@ -1,6 +1,7 @@
 // Datenzugriff: Supabase (echt) oder lokaler Testmodus (nur dieses Gerät)
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { DayEntry, Profile, Role, Week } from './types';
+import { withOffline } from './offline';
 
 // Öffentliche Werte (dürfen im Browser stehen; Schutz läuft über die Regeln in schema.sql).
 // VITE_LOCAL=1 erzwingt den Testmodus ohne Server.
@@ -144,6 +145,6 @@ function localStore(): Store {
   };
 }
 
-export const store: Store = URL && KEY
+export const store = withOffline(URL && KEY
   ? supabaseStore(createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true } }))
-  : localStore();
+  : localStore());

@@ -30,6 +30,14 @@ export default function App() {
   const [loadErr, setLoadErr] = useState('');
   const [toast, setToast] = useState('');
   const [absence, setAbsence] = useState<string | null>(null);
+  const [pending, setPending] = useState(store.pending());
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    addEventListener('online', on); addEventListener('offline', off);
+    const un = store.onPending(setPending);
+    return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); };
+  }, []);
   const hash = useHash();
 
   useEffect(() => {
@@ -130,6 +138,9 @@ export default function App() {
   return (
     <div className={'app ' + cls}>
       {store.local && <div className="banner">Testmodus: Daten werden nur auf diesem Gerät gespeichert.</div>}
+      {!store.local && (!online || pending > 0) && (
+        <div className="banner" role="status">{!online ? 'Offline: Du kannst weiterschreiben. ' : ''}{pending > 0 ? (pending === 1 ? '1 Änderung wird' : pending + ' Änderungen werden') + ' gespeichert, sobald wieder Internet da ist.' : 'Alles ist gespeichert.'}</div>
+      )}
       <header className="top">
         <button className="logo" onClick={() => go('#/')} aria-label="EasyHeft Startseite">
           <span className="mark"><Icon d={I.book} size={20} stroke="#1D4ED8" /></span>
