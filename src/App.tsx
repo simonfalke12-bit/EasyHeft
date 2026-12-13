@@ -10,6 +10,8 @@ import Home from './screens/Home';
 import WeekView from './screens/WeekView';
 import DayView from './screens/DayView';
 import AbsenceSheet from './screens/AbsenceSheet';
+import Export from './screens/Export';
+import Print from './screens/Print';
 
 type Theme = 'light' | 'dark';
 function useHash() {
@@ -96,7 +98,10 @@ export default function App() {
   else if (!profile.setup_done) body = <Setup profile={profile} onDone={async (p) => { await store.saveProfile(p); setProfile({ ...profile, ...p }); go('#/'); }} />;
   else {
     const m = hash.match(/^#\/(woche|tag)\/(\d{4}-\d{2}-\d{2})$/);
-    if (m && m[1] === 'woche') {
+    const pm = hash.match(/^#\/druck\/(woche|monat|gesamt)(?:\/([\d-]+))?$/);
+    if (hash === '#/export') body = <Export weeks={weeks} go={go} />;
+    else if (pm) body = <Print kind={pm[1] === 'woche' ? { k: 'woche', monday: pm[2] } : pm[1] === 'monat' ? { k: 'monat', ym: pm[2] } : { k: 'gesamt' }} profile={profile} weeks={weeks} data={data} go={go} />;
+    else if (m && m[1] === 'woche') {
       const monday = mondayOf(m[2]);
       const idx = weeks.findIndex((w) => w.monday === monday);
       const w = idx >= 0 ? weeks[idx] : weekInfo(monday, profile, data);

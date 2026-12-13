@@ -64,6 +64,12 @@ export default function Home({ profile, weeks, go }: { profile: Profile; weeks: 
         </section>
       </div>
 
+      <button className="dayrow" onClick={() => go('#/export')}>
+        <div className="placeicon" style={{ background: 'var(--iconBg)', color: 'var(--iconFg)' }}><Icon d={I.print} /></div>
+        <div className="grow"><b>Abgabe und Export</b><div className="muted" style={{ fontSize: 14 }}>Wochen-, Monats- und Gesamt-PDF</div></div>
+        <Icon d={I.right} />
+      </button>
+
       <div className="row between"><h2>Alle Wochen</h2><span className="muted" style={{ fontSize: 15 }}>{doneWeeks} von {weeks.length} fertig</span></div>
       <div className="weeks">
         {weeks.slice().reverse().map((w) => <WeekCard key={w.monday} w={w} onOpen={() => go('#/woche/' + w.monday)} />)}

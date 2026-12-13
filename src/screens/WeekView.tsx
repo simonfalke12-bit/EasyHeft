@@ -66,6 +66,7 @@ export default function WeekView({ w, profile, prev, next, go, saveSite, openAbs
       </div>
       {!locked && (
         <div className="row wrap">
+          <button className="btn ghost small" onClick={() => go('#/druck/woche/' + w.monday)}><Icon d={I.print} size={18} /> PDF</button>
           <button className="btn ghost small" onClick={openAbsence}><Icon d={PLACE_ICON.Urlaub} size={18} /> Urlaub / Krank (Zeitraum)</button>
           {!has(sat) && <button className="btn ghost small" onClick={() => addWeekend(sat)}><Icon d={I.plus} size={18} /> Samstag</button>}
           {!has(sun) && <button className="btn ghost small" onClick={() => addWeekend(sun)}><Icon d={I.plus} size={18} /> Sonntag</button>}
