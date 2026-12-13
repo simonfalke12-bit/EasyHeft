@@ -14,6 +14,9 @@ import AbsenceSheet from './screens/AbsenceSheet';
 import Export from './screens/Export';
 import Print from './screens/Print';
 import Trainer from './screens/Trainer';
+import Landing from './screens/Landing';
+
+const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 type Theme = 'light' | 'dark';
 function useHash() {
@@ -61,6 +64,9 @@ export default function App() {
   }, []);
   useEffect(() => { if (user) load(); else { setProfile(null); setData({ weeks: {}, entries: {} }); } }, [user, load]);
 
+  // Nach dem Anmelden nicht auf der Anmelde-Adresse stehen bleiben
+  useEffect(() => { if (user && /^#\/(anmelden|registrieren)/.test(hash)) go('#/'); }, [user, hash]);
+
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(''), 1800); };
   const weeks = useMemo(() => (profile?.setup_done ? allWeeks(profile, data) : []), [profile, data]);
 
@@ -107,7 +113,12 @@ export default function App() {
   else if (hash === '#/datenschutz') body = <Datenschutz />;
   else if (recovery && user) body = <NewPassword onDone={() => { setRecovery(false); flash('Neues Passwort gespeichert'); go('#/'); }} />;
   else if (user === undefined) body = <div className="center muted">Lädt …</div>;
-  else if (!user) body = <Auth theme={theme} setTheme={setTheme} />;
+  else if (!user) {
+    const a = hash.match(/^#\/(anmelden|registrieren)(\/ausbilder)?$/);
+    if (a) body = <Auth key={hash} theme={theme} setTheme={setTheme} mode0={a[1] === 'anmelden' ? 'login' : 'register'} role0={a[2] ? 'ausbilder' : 'azubi'} back />;
+    else if (standalone()) body = <Auth theme={theme} setTheme={setTheme} mode0="login" />;
+    else body = <Landing />;
+  }
   else if (loadErr) body = <div className="center"><div className="authbox"><div className="alert">{loadErr}</div><button className="btn" onClick={load}>Nochmal versuchen</button></div></div>;
   else if (!profile) body = <div className="center muted">Lädt …</div>;
   else if (profile.role === 'ausbilder') body = <Trainer profile={profile} hash={hash} go={go} flash={flash} reloadProfile={async () => setProfile(await store.getProfile())} />;
@@ -158,6 +169,7 @@ export default function App() {
           <button className="roundbtn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Helle Darstellung' : 'Dunkle Darstellung'}>
             <Icon d={theme === 'dark' ? I.sun : I.moon} size={20} />
           </button>
+          {user === null && !/^#\/(anmelden|registrieren)/.test(hash) && <a className="topbtn" href="#/anmelden">Anmelden</a>}
           {user && profile && <>
             {name && <div className="who"><div>{name}</div><div>{profile.role === 'ausbilder' ? 'Ausbilder/in' : profile.beruf}</div></div>}
             <button className="avatar" title="Abmelden" aria-label="Abmelden" onClick={() => { if (confirm('Abmelden?')) { store.signOut(); go('#/'); } }}>{initials || <Icon d={I.logout} size={18} />}</button>

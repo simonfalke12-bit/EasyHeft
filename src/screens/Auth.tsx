@@ -4,9 +4,9 @@ import type { Role } from '../lib/types';
 import { Icon, I } from '../lib/ui';
 import { LegalLinks } from './Legal';
 
-export default function Auth({ theme, setTheme }: { theme: string; setTheme: (t: 'light' | 'dark') => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('register');
-  const [role, setRole] = useState<Role>('azubi');
+export default function Auth({ theme, setTheme, mode0 = 'register', role0 = 'azubi', back }: { theme: string; setTheme: (t: 'light' | 'dark') => void; mode0?: 'login' | 'register'; role0?: Role; back?: boolean }) {
+  const [mode, setMode] = useState<'login' | 'register'>(mode0);
+  const [role, setRole] = useState<Role>(role0);
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
@@ -81,6 +81,7 @@ export default function Auth({ theme, setTheme }: { theme: string; setTheme: (t:
             <button type="button" className={theme === 'dark' ? 'on' : ''} onClick={() => setTheme('dark')}>Dunkel</button>
           </div>
         </div>
+        {back && <a className="linkbtn" href="#/">Zurück zur Startseite</a>}
         <LegalLinks />
       </form>
     </div>
