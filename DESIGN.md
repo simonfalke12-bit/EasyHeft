@@ -53,6 +53,7 @@ Nur sanft, nichts springt oder poppt. Alles aus bei „Bewegung reduzieren“ (`
 3. **Kacheln „Was EasyHeft kann“:** Genau **eine** Kachel wächst (Faktor 1.045, weiß hinterlegt, Schatten), die anderen treten leicht zurück.
    Mit Maus: die Kachel unter dem Zeiger, auch nach dem Scrollen ohne Mausbewegung.
    Ohne Maus (iPad, Handy): die Kachel in der Bildschirmmitte. Umsetzung in `useFocusTiles`.
+   Gleicher Effekt bei „In drei Schritten eingerichtet“ (Klasse `lp-focus` in einem `lp-focusgrid`). Nicht weiter ausdehnen, sonst wird es zu viel.
 4. **Bilder steigen auf:** Screenshots gleiten beim Hereinscrollen 48px nach oben (nur Browser mit Scroll-Animationen).
 
 Weiche Kurve für Bewegungen: `cubic-bezier(.2, .9, .25, 1)`, 0.45s.

@@ -31,10 +31,10 @@ const TRAINER: [string, string][] = [
   ['Kein Mitlesen in Echtzeit.', 'Sie sehen nur Wochen, die Ihr Azubi abgegeben hat.'],
 ];
 
-const STEPS: [string, string][] = [
-  ['Sie legen ein Ausbilder-Konto an', 'E-Mail und Passwort genügen. Danach sehen Sie Ihren sechsstelligen Verbindungscode.'],
-  ['Ihr Azubi meldet sich an und gibt den Code ein', 'Beruf, Ausbildungsbeginn und Abgabetag einmal eintragen. Lehrjahr und Kalenderwochen rechnet EasyHeft selbst.'],
-  ['Schreiben, abgeben, bestätigen', 'Ihr Azubi füllt die Tage und gibt die Woche ab. Sie bekommen sie in Ihren Eingang und bestätigen sie.'],
+const STEPS: [string, string, string][] = [
+  ['Sie legen ein Ausbilder-Konto an', 'E-Mail und Passwort genügen. Danach sehen Sie Ihren sechsstelligen Verbindungscode.', 'In der Testphase ohne Kosten und ohne Installation. Den Code geben Sie Ihrem Azubi einfach mündlich oder per WhatsApp weiter.'],
+  ['Ihr Azubi meldet sich an und gibt den Code ein', 'Beruf, Ausbildungsbeginn und Abgabetag einmal eintragen. Lehrjahr und Kalenderwochen rechnet EasyHeft selbst.', 'Das klappt am Handy, iPad oder PC in wenigen Minuten. Danach sehen Sie Ihren Azubi in Ihrer Übersicht.'],
+  ['Schreiben, abgeben, bestätigen', 'Ihr Azubi füllt die Tage und gibt die Woche ab. Sie bekommen sie in Ihren Eingang und bestätigen sie.', 'Passt etwas nicht, geben Sie die Woche mit einer Rückmeldung zurück. Bestätigte Wochen stehen mit Ihrem Namen und Datum im PDF.'],
 ];
 
 // Beispieltag aus der App, läuft als Schleife im Kopfbereich
@@ -57,9 +57,9 @@ function Demo() {
   );
 }
 
-// Genau eine Kachel hervorheben: mit Maus die unter dem Zeiger (auch nach dem Scrollen), ohne Maus die in der Bildschirmmitte
-function useFocusTiles() {
-  const ref = useRef<HTMLDivElement>(null);
+// Genau eine Kachel je Bereich hervorheben: mit Maus die unter dem Zeiger (auch nach dem Scrollen), ohne Maus die in der Bildschirmmitte
+function useFocusTiles<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
   useEffect(() => {
     const grid = ref.current;
     if (!grid) return;
@@ -71,7 +71,7 @@ function useFocusTiles() {
     };
     const underMouse = () => {
       const el = document.elementFromPoint(mx, my);
-      const art = el?.closest('.lp-feat');
+      const art = el?.closest('.lp-focus');
       return items.find((i) => i === art) ?? null;
     };
     const nearest = () => {
@@ -106,7 +106,8 @@ function useFocusTiles() {
 }
 
 export default function Landing() {
-  const tiles = useFocusTiles();
+  const tiles = useFocusTiles<HTMLDivElement>();
+  const steps = useFocusTiles<HTMLOListElement>();
   return (
     <main className="lp">
       <section className="lp-hero">
@@ -129,9 +130,9 @@ export default function Landing() {
             <h2>Was EasyHeft kann</h2>
             <p className="lp-sub">Gemacht für die Baustelle, nicht fürs Büro. Weniger Aufwand für Azubis, pünktlichere Berichte für Sie.</p>
           </div>
-          <div className="lp-grid" ref={tiles}>
+          <div className="lp-grid lp-focusgrid" ref={tiles}>
             {FEATURES.map(([ic, t, d]) => (
-              <article className="lp-feat" key={t}>
+              <article className="lp-feat lp-focus" key={t}>
                 <span className="lp-ico"><Icon d={ic} size={26} width={2} /></span>
                 <h3>{t}</h3>
                 <p>{d}</p>
@@ -156,8 +157,8 @@ export default function Landing() {
       <section className="lp-band">
         <div className="lp-in">
           <h2>In drei Schritten eingerichtet</h2>
-          <ol className="lp-steps">
-            {STEPS.map(([h, p], i) => <li key={h}><span className="lp-num">{i + 1}</span><h3>{h}</h3><p>{p}</p></li>)}
+          <ol className="lp-steps lp-focusgrid" ref={steps}>
+            {STEPS.map(([h, p, more], i) => <li className="lp-focus" key={h}><span className="lp-num">{i + 1}</span><h3>{h}</h3><p>{p}</p><p className="lp-more">{more}</p></li>)}
           </ol>
           <p className="lp-small lp-center">Gern schicke ich Ihnen eine bebilderte Anleitung als PDF: <a href={'mailto:' + MAIL + '?subject=Anleitung%20EasyHeft'}>{MAIL}</a></p>
         </div>

@@ -26,6 +26,7 @@
 .lp a:focus-visible,.lp-btn:focus-visible{outline:3px solid #7EA2FF;outline-offset:3px}
 .lp-small{font-size:15px;color:var(--lp-muted);margin:16px 0 0}
 .lp-center{text-align:center}
+.lp-steps+.lp-small{margin-top:36px}
 
 /* Kopfbereich */
 .lp-hero{background:radial-gradient(900px 520px at 50% 62%,rgba(47,91,234,.55),transparent 70%),radial-gradient(1200px 600px at 85% 0%,#132a6b 0%,transparent 60%),var(--lp-night);color:#fff;padding-top:calc(130px + env(safe-area-inset-top));position:relative}
@@ -63,9 +64,10 @@
 .lp-head{text-align:center;max-width:760px;margin:0 auto}
 .lp-sub{font-size:18px;color:var(--lp-muted);max-width:34em;margin:16px auto 0}
 .lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px clamp(8px,2vw,24px);margin-top:56px}
-.lp-feat{padding:26px;border-radius:24px;transition:transform .45s cubic-bezier(.2,.9,.25,1),background .3s ease,box-shadow .45s ease,opacity .3s ease}
-.lp-grid.act .lp-feat{opacity:.7}
-.lp-grid .lp-feat.on{opacity:1;transform:scale(1.045);background:var(--lp-card);box-shadow:var(--lp-lift)}
+.lp-feat{padding:26px;border-radius:24px}
+.lp-focus{transition:transform .45s cubic-bezier(.2,.9,.25,1),background .3s ease,box-shadow .45s ease,opacity .3s ease}
+.lp-focusgrid.act .lp-focus{opacity:.7}
+.lp-focusgrid .lp-focus.on{opacity:1;transform:scale(1.045);background:var(--lp-card);box-shadow:var(--lp-lift)}
 .lp-ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(160deg,#3B68F2,#1E3FB8);color:#fff;box-shadow:0 12px 24px -10px rgba(47,91,234,.7)}
 .lp-feat h3{font-size:20px;margin:20px 0 8px;letter-spacing:-.015em;font-weight:600}
 .lp-feat p{margin:0;color:var(--lp-muted);font-size:16px}
@@ -87,6 +89,7 @@
 .lp-steps li{background:var(--lp-card);border-radius:20px;padding:26px;box-shadow:0 0 0 1px var(--lp-line)}
 .lp-steps h3{font-size:20px;line-height:1.25;margin:18px 0 8px;font-weight:600;letter-spacing:-.015em}
 .lp-steps p{margin:0;color:var(--lp-muted)}
+.lp-steps .lp-more{margin-top:14px;padding-top:14px;border-top:1px solid var(--lp-line);font-size:16px}
 .lp-num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:var(--lp-blue);color:#fff}
 
 /* Geschichte, Abschluss */
@@ -121,7 +124,7 @@
     @keyframes lp-rise{from{transform:translateY(48px) scale(.97)}to{transform:none}}
   }
 }
-@media (prefers-reduced-motion:reduce){.lp-grid .lp-feat.on{transform:none}}
+@media (prefers-reduced-motion:reduce){.lp-focusgrid .lp-focus.on{transform:none}}
 
 @media (max-width:900px){
   .lp-demo{grid-template-columns:minmax(0,1fr)}
