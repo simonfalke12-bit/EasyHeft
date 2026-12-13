@@ -21,8 +21,8 @@ export function reminderIcs(abgabeTag: string, time = '17:00', everyWeeks = 1): 
     'DURATION:PT15M',
     'RRULE:FREQ=WEEKLY;' + (everyWeeks > 1 ? 'INTERVAL=' + everyWeeks + ';' : '') + 'BYDAY=' + DAYS[target],
     'SUMMARY:Berichtsheft schreiben (EasyHeft)',
-    'DESCRIPTION:Morgen ist Abgabe. Kurz die offenen Tage einsprechen: https://easyheft.vercel.app',
-    'URL:https://easyheft.vercel.app',
+    'DESCRIPTION:Morgen ist Abgabe. Kurz die offenen Tage einsprechen: https://easyheft.de',
+    'URL:https://easyheft.de',
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Berichtsheft schreiben', 'TRIGGER:PT0M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', '',
   ].join('\r\n');
