@@ -4,10 +4,10 @@ import { Icon, I } from '../lib/ui';
 
 /** Anbieter laut § 5 DDG. Leere Felder werden als „wird ergänzt“ angezeigt. */
 export const LEGAL = {
-  name: '',
-  street: '',
-  city: '',
-  email: '',
+  name: 'Simon Falke',
+  street: 'Mittelstraße 31',
+  city: '59872 Meschede',
+  email: 'hallo@easyheft.de',
   stand: 'Dezember 2026',
 };
 const v = (s: string) => s || 'wird ergänzt';
