@@ -109,6 +109,7 @@ export default function App() {
   const initials = profile ? ((profile.first_name[0] ?? '') + (profile.last_name[0] ?? '')).toUpperCase() : '';
 
   let body;
+  let landing = false;
   if (hash === '#/impressum') body = <Impressum />;
   else if (hash === '#/datenschutz') body = <Datenschutz />;
   else if (recovery && user) body = <NewPassword onDone={() => { setRecovery(false); flash('Neues Passwort gespeichert'); go('#/'); }} />;
@@ -117,7 +118,7 @@ export default function App() {
     const a = hash.match(/^#\/(anmelden|registrieren)(\/ausbilder)?$/);
     if (a) body = <Auth key={hash} theme={theme} setTheme={setTheme} mode0={a[1] === 'anmelden' ? 'login' : 'register'} role0={a[2] ? 'ausbilder' : 'azubi'} back />;
     else if (standalone()) body = <Auth theme={theme} setTheme={setTheme} mode0="login" />;
-    else body = <Landing />;
+    else { body = <Landing />; landing = true; }
   }
   else if (loadErr) body = <div className="center"><div className="authbox"><div className="alert">{loadErr}</div><button className="btn" onClick={load}>Nochmal versuchen</button></div></div>;
   else if (!profile) body = <div className="center muted">Lädt …</div>;
@@ -160,7 +161,7 @@ export default function App() {
       {!store.local && (!online || pending > 0) && (
         <div className="banner" role="status">{!online ? 'Offline: Du kannst weiterschreiben. ' : ''}{pending > 0 ? (pending === 1 ? '1 Änderung wird' : pending + ' Änderungen werden') + ' gespeichert, sobald wieder Internet da ist.' : 'Alles ist gespeichert.'}</div>
       )}
-      <header className="top">
+      <header className={landing ? 'top lp-top' : 'top'}>
         <button className="logo" onClick={() => go('#/')} aria-label="EasyHeft Startseite">
           <span className="mark"><Icon d={I.book} size={20} stroke="#1D4ED8" /></span>
           <span><b>Easy</b>Heft</span>
