@@ -3,6 +3,7 @@ import { NAMES7, addDays, fmtShort } from '../lib/dates';
 import { fmtStamp, isLocked, type WeekInfo } from '../lib/model';
 import type { Profile } from '../lib/types';
 import { Icon, I, PLACE_ICON, PlaceIcon } from '../lib/ui';
+import { justSaved } from '../lib/fx';
 
 interface Props {
   w: WeekInfo; profile: Profile; prev?: string; next?: string; go: (h: string) => void;
@@ -55,7 +56,7 @@ export default function WeekView({ w, profile, prev, next, go, saveSite, openAbs
               <button className="dayrow" onClick={() => go('#/tag/' + d.day)}>
                 <PlaceIcon place={place} />
                 <div className="grow">
-                  <div className="row between"><b>{NAMES7[d.i]} {fmtShort(d.day)}</b><span className={'status ' + cls}>{status}</span></div>
+                  <div className="row between"><b>{NAMES7[d.i]} {fmtShort(d.day)}</b><span className={'status ' + cls + (d.done && justSaved(d.day) ? ' pop' : '')}>{status}</span></div>
                   <div className="muted" style={{ fontSize: 13, margin: '2px 0 4px' }}>{d.absent ? place : place + ' · ' + (e?.hours ?? 8) + ' Std.'}</div>
                   <div className="preview" style={{ color: d.absent ? 'var(--muted)' : e?.text ? 'var(--ink)' : 'var(--warnText)' }}>
                     {d.absent ? 'Kein Bericht nötig' : e?.text || (d.future ? 'Noch nicht dran' : 'Noch kein Eintrag – antippen zum Schreiben')}

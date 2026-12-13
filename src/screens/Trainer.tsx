@@ -6,6 +6,7 @@ import { RHYTHM, fmtStamp, weekInfo, type Data, type WeekInfo } from '../lib/mod
 import { store } from '../lib/store';
 import type { Profile, TrainerData } from '../lib/types';
 import { Icon, I, PlaceIcon } from '../lib/ui';
+import { celebrate } from '../lib/fx';
 
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
 const fullName = (p: Profile) => (p.first_name + ' ' + p.last_name).trim() || 'Ohne Namen';
@@ -51,7 +52,7 @@ export default function Trainer({ profile, hash, go, flash, reloadProfile }: Pro
   if (rm && per.get(rm[1])) {
     const a = per.get(rm[1])!;
     const w = a.weeks.find((x) => x.monday === rm[2]);
-    if (w) return <Review a={a.p} w={w} go={go} onDone={async (ok) => { flash(ok ? 'Bestätigt' : 'Zurückgegeben'); await load(); go(nextInbox(per, rm[1], rm[2])); }} />;
+    if (w) return <Review a={a.p} w={w} go={go} onDone={async (ok) => { if (ok) celebrate('Woche bestätigt'); else flash('Zurückgegeben'); await load(); go(nextInbox(per, rm[1], rm[2])); }} />;
   }
   if (am && per.get(am[1])) { const a = per.get(am[1])!; return <AzubiWeeks a={a.p} weeks={a.weeks} go={go} />; }
   return <TrainerHome profile={profile} per={per} go={go} flash={flash} reloadProfile={reloadProfile} reload={load} />;

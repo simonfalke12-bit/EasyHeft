@@ -15,6 +15,7 @@ import Export from './screens/Export';
 import Print from './screens/Print';
 import Trainer from './screens/Trainer';
 import Landing from './screens/Landing';
+import { celebrate } from './lib/fx';
 
 const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
@@ -34,6 +35,13 @@ export default function App() {
   const [data, setData] = useState<Data>({ weeks: {}, entries: {} });
   const [loadErr, setLoadErr] = useState('');
   const [toast, setToast] = useState('');
+  const [okfx, setOkfx] = useState('');
+  useEffect(() => {
+    let t: number | undefined;
+    const on = (e: Event) => { setOkfx((e as CustomEvent<string>).detail); window.clearTimeout(t); t = window.setTimeout(() => setOkfx(''), 1600); };
+    window.addEventListener('eh-celebrate', on);
+    return () => { window.removeEventListener('eh-celebrate', on); window.clearTimeout(t); };
+  }, []);
   const [absence, setAbsence] = useState<string | null>(null);
   const [pending, setPending] = useState(store.pending());
   const [online, setOnline] = useState(navigator.onLine);
@@ -93,7 +101,7 @@ export default function App() {
   const submitWeeks = async (mondays: string[]) => {
     const n = await store.submitWeeks(mondays);
     setData((d) => ({ ...d, weeks: { ...d.weeks, ...Object.fromEntries(mondays.map((m) => [m, { ...(d.weeks[m] ?? { week_start: m, site: '', feedback: null }), status: 'abgegeben' as const, submitted_at: new Date().toISOString() }])) } }));
-    flash(n === 1 ? '1 Woche abgegeben' : n + ' Wochen abgegeben');
+    celebrate(n === 1 ? '1 Woche abgegeben' : n + ' Wochen abgegeben');
   };
   const connect = async (code: string) => { const name = await store.connectTrainer(code); await load(); flash('Verbunden mit ' + name); };
   const disconnect = async () => { await store.disconnectTrainer(); await load(); flash('Verbindung getrennt'); };
@@ -109,6 +117,7 @@ export default function App() {
   const initials = profile ? ((profile.first_name[0] ?? '') + (profile.last_name[0] ?? '')).toUpperCase() : '';
 
   let body;
+  let landing = false;
   if (hash === '#/impressum') body = <Impressum />;
   else if (hash === '#/datenschutz') body = <Datenschutz />;
   else if (recovery && user) body = <NewPassword onDone={() => { setRecovery(false); flash('Neues Passwort gespeichert'); go('#/'); }} />;
@@ -117,7 +126,7 @@ export default function App() {
     const a = hash.match(/^#\/(anmelden|registrieren)(\/ausbilder)?$/);
     if (a) body = <Auth key={hash} theme={theme} setTheme={setTheme} mode0={a[1] === 'anmelden' ? 'login' : 'register'} role0={a[2] ? 'ausbilder' : 'azubi'} back />;
     else if (standalone()) body = <Auth theme={theme} setTheme={setTheme} mode0="login" />;
-    else body = <Landing />;
+    else { body = <Landing />; landing = true; }
   }
   else if (loadErr) body = <div className="center"><div className="authbox"><div className="alert">{loadErr}</div><button className="btn" onClick={load}>Nochmal versuchen</button></div></div>;
   else if (!profile) body = <div className="center muted">Lädt …</div>;
@@ -160,9 +169,9 @@ export default function App() {
       {!store.local && (!online || pending > 0) && (
         <div className="banner" role="status">{!online ? 'Offline: Du kannst weiterschreiben. ' : ''}{pending > 0 ? (pending === 1 ? '1 Änderung wird' : pending + ' Änderungen werden') + ' gespeichert, sobald wieder Internet da ist.' : 'Alles ist gespeichert.'}</div>
       )}
-      <header className="top">
+      <header className={landing ? 'top lp-top' : 'top'}>
         <button className="logo" onClick={() => go('#/')} aria-label="EasyHeft Startseite">
-          <span className="mark"><Icon d={I.book} size={20} stroke="#1D4ED8" /></span>
+          <span className="mark"><Icon d={I.book} size={20} stroke="#2F5BEA" /></span>
           <span><b>Easy</b>Heft</span>
         </button>
         <div className="topright">
@@ -180,6 +189,7 @@ export default function App() {
       {user && !hash.startsWith('#/druck') && <LegalLinks />}
       {absence && <AbsenceSheet from0={absence} onClose={() => setAbsence(null)} onSave={saveAbsence} />}
       {toast && <div className="toast" role="status">{toast}</div>}
+      {okfx && <div className="okfx" role="status"><div className="okfx-box"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg><span>{okfx}</span></div></div>}
     </div>
   );
 }

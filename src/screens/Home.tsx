@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { RHYTHM, readyToSubmit, streak, type WeekInfo } from '../lib/model';
 import type { Profile } from '../lib/types';
 import { Icon, I, Ring } from '../lib/ui';
+import { justSaved } from '../lib/fx';
 import { downloadIcs } from '../lib/ics';
 
 const DAYIDX: Record<string, number> = { Mo: 0, Di: 1, Mi: 2, Do: 3, Fr: 4 };
@@ -87,7 +88,7 @@ function WeekCard({ w, onOpen }: { w: WeekInfo; onOpen: () => void }) {
       </div>
       <div className="site">{w.site || 'Noch keine Baustelle eingetragen'}</div>
       <div className="dots" aria-hidden="true">
-        {w.days.map((d) => <span key={d.day} className={'dot' + (d.absent ? ' abs' : d.done ? ' done' : d.future ? ' future' : '')} />)}
+        {w.days.map((d) => <span key={d.day} className={'dot' + (d.absent ? ' abs' : d.done ? ' done' : d.future ? ' future' : '') + (justSaved(d.day) ? ' pop' : '')} />)}
       </div>
     </button>
   );

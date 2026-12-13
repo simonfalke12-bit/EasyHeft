@@ -10,7 +10,7 @@ import type { Profile } from './types';
 const clean = (s: string) => s
   .replace(/[–—]/g, '-').replace(/[„“”]/g, '"').replace(/[‚‘’]/g, "'")
   .replace(/…/g, '...').replace(/ /g, ' ').replace(/[^\n\x20-\xFF]/g, '');
-const BLUE: [number, number, number] = [29, 78, 216];
+const BLUE: [number, number, number] = [47, 91, 234];
 const GREY: [number, number, number] = [74, 86, 114];
 const GREEN: [number, number, number] = [20, 83, 45];
 
