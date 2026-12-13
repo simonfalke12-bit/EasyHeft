@@ -12,6 +12,7 @@ import DayView from './screens/DayView';
 import AbsenceSheet from './screens/AbsenceSheet';
 import Export from './screens/Export';
 import Print from './screens/Print';
+import Trainer from './screens/Trainer';
 
 type Theme = 'light' | 'dark';
 function useHash() {
@@ -79,6 +80,13 @@ export default function App() {
     flash(es.length + (es.length === 1 ? ' Tag' : ' Tage') + ' als ' + type + ' eingetragen');
     return es.length;
   };
+  const submitWeeks = async (mondays: string[]) => {
+    const n = await store.submitWeeks(mondays);
+    setData((d) => ({ ...d, weeks: { ...d.weeks, ...Object.fromEntries(mondays.map((m) => [m, { ...(d.weeks[m] ?? { week_start: m, site: '', feedback: null }), status: 'abgegeben' as const, submitted_at: new Date().toISOString() }])) } }));
+    flash(n === 1 ? '1 Woche abgegeben' : n + ' Wochen abgegeben');
+  };
+  const connect = async (code: string) => { const name = await store.connectTrainer(code); await load(); flash('Verbunden mit ' + name); };
+  const disconnect = async () => { await store.disconnectTrainer(); await load(); flash('Verbindung getrennt'); };
   const saveSite = async (monday: string, site: string) => {
     const w = data.weeks[monday] ?? { week_start: monday, site: '', status: 'entwurf' as const, feedback: null };
     await store.saveWeek({ ...w, site });
@@ -95,14 +103,7 @@ export default function App() {
   else if (!user) body = <Auth theme={theme} setTheme={setTheme} />;
   else if (loadErr) body = <div className="center"><div className="authbox"><div className="alert">{loadErr}</div><button className="btn" onClick={load}>Nochmal versuchen</button></div></div>;
   else if (!profile) body = <div className="center muted">Lädt …</div>;
-  else if (profile.role === 'ausbilder') body = (
-    <main className="page" style={{ maxWidth: 700 }}>
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h1>Ausbilder-Bereich</h1>
-        <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>Dein Konto ist angelegt. Hier siehst du bald die abgegebenen Berichte deiner Azubis, kannst sie abhaken, Feedback geben und monatlich unterschreiben. Dieser Bereich wird gerade gebaut.</p>
-      </section>
-    </main>
-  );
+  else if (profile.role === 'ausbilder') body = <Trainer profile={profile} hash={hash} go={go} flash={flash} reloadProfile={async () => setProfile(await store.getProfile())} />;
   else if (!profile.setup_done) body = <Setup profile={profile} onDone={async (p) => { await store.saveProfile(p); setProfile({ ...profile, ...p }); go('#/'); }} />;
   else {
     const m = hash.match(/^#\/(woche|tag)\/(\d{4}-\d{2}-\d{2})$/);
@@ -116,7 +117,7 @@ export default function App() {
       body = <WeekView w={w} profile={profile} prev={weeks[idx - 1]?.monday} next={weeks[idx + 1]?.monday} go={go}
         saveSite={(s) => saveSite(monday, s)} openAbsence={() => setAbsence(monday)}
         addWeekend={async (day) => { await saveEntry({ day, place: 'Betrieb', hours: 8, text: '', notes: '' }); go('#/tag/' + day); }}
-        removeDay={removeDay} />;
+        removeDay={removeDay} submit={() => submitWeeks([monday])} />;
     } else if (m && m[1] === 'tag') {
       const day = m[2];
       const monday = mondayOf(day);
@@ -132,7 +133,7 @@ export default function App() {
           const nextOpen = wd.find((x) => x > d && !isDone(data.entries[x]) && x <= today());
           go(nextOpen ? '#/tag/' + nextOpen : '#/woche/' + monday);
         }} />;
-    } else body = <Home profile={profile} weeks={weeks} go={go} />;
+    } else body = <Home profile={profile} weeks={weeks} go={go} submit={submitWeeks} connect={connect} disconnect={disconnect} />;
   }
 
   return (

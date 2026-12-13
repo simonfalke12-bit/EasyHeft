@@ -64,14 +64,14 @@ export default function DayView({ day, beruf, entry, locked, prevDay, nextDay, l
         <button className="iconbtn" aria-label="Nächster Tag" disabled={!nextDay || busy} onClick={() => nextDay && doSave('#/tag/' + nextDay)}><Icon d={I.right} /></button>
       </div>
 
-      {locked && <div className="lockbar row"><Icon d={I.lock} size={18} /> Diese Woche ist abgegeben und kann nicht mehr geändert werden.</div>}
+      {locked && <div className="lockbar row"><Icon d={I.lock} size={18} /> Diese Woche ist abgegeben bzw. bestätigt und kann nicht mehr geändert werden.</div>}
 
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
           <div className="fieldlabel">Wo warst du?</div>
           <div className="chips">
             {PLACES.map((p) => (
-              <button key={p} type="button" disabled={locked} className={'chip' + (place === p ? ' on' : '')} aria-pressed={place === p} onClick={() => setPlace(p)}>
+              <button key={p} type="button" disabled={locked} className={'chip' + (place === p ? ' on' : '')} aria-pressed={place === p} onClick={() => { setPlace(p); if (!ABSENT.includes(p) && hours === 0) setHours(8); }}>
                 <Icon d={PLACE_ICON[p]} size={18} /> {p}
               </button>
             ))}

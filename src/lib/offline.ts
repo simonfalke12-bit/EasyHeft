@@ -68,6 +68,15 @@ export function withOffline(inner: Store): Store & { pending(): number; flush():
     saveEntries: (es) => write({ t: 'entries', es }),
     deleteEntry: (day) => write({ t: 'del', day }),
     saveWeek: (w) => write({ t: 'week', w }),
+    async submitWeeks(ws) {
+      await flush();
+      if (readQ().length) throw new Error('Erst müssen deine letzten Änderungen hochgeladen sein. Bitte mit Internet nochmal versuchen.');
+      const n = await inner.submitWeeks(ws);
+      const c = readC();
+      for (const m of ws) { const w = c.weeks.find((x) => x.week_start === m) ?? { week_start: m, site: '', status: 'entwurf' as const, feedback: null }; c.weeks = c.weeks.filter((x) => x.week_start !== m).concat({ ...w, status: 'abgegeben' }); }
+      writeC(c);
+      return n;
+    },
     pending: () => readQ().length,
     flush,
     onPending(cb) { listeners.push(cb); return () => { listeners = listeners.filter((l) => l !== cb); }; },

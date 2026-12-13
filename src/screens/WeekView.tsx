@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
 import { NAMES7, addDays, fmtShort } from '../lib/dates';
-import { isLocked, type WeekInfo } from '../lib/model';
+import { fmtStamp, isLocked, type WeekInfo } from '../lib/model';
 import type { Profile } from '../lib/types';
 import { Icon, I, PLACE_ICON, PlaceIcon } from '../lib/ui';
 
 interface Props {
   w: WeekInfo; profile: Profile; prev?: string; next?: string; go: (h: string) => void;
   saveSite: (site: string) => Promise<void>; openAbsence: () => void; addWeekend: (day: string) => Promise<void>; removeDay: (day: string) => Promise<void>;
+  submit: () => Promise<void>;
 }
 
-export default function WeekView({ w, profile, prev, next, go, saveSite, openAbsence, addWeekend, removeDay }: Props) {
+export default function WeekView({ w, profile, prev, next, go, saveSite, openAbsence, addWeekend, removeDay, submit }: Props) {
   const [site, setSite] = useState(w.site);
   useEffect(() => setSite(w.site), [w.monday, w.site]);
   const locked = isLocked(w.status);
   const sat = addDays(w.monday, 5), sun = addDays(w.monday, 6);
   const has = (d: string) => w.days.some((x) => x.day === d);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const connected = !!profile.trainer_id;
   const hint = w.fin ? 'Alle Tage sind fertig. Bereit zur Abgabe!' : w.open > 0 ? 'Noch ' + (w.open === 1 ? '1 Tag' : w.open + ' Tage') + ' offen.' : 'Die restlichen Tage kommen noch.';
 
   return (
@@ -29,14 +33,15 @@ export default function WeekView({ w, profile, prev, next, go, saveSite, openAbs
         <button className="iconbtn" aria-label="Nächste Woche" disabled={!next} onClick={() => next && go('#/woche/' + next)}><Icon d={I.right} /></button>
       </div>
 
-      {locked && <div className="lockbar row"><Icon d={I.lock} size={18} /> Diese Woche ist {w.status === 'bestaetigt' ? 'bestätigt' : 'abgegeben'} und kann nicht mehr geändert werden.</div>}
-      {w.status === 'zurueck' && w.feedback && <div className="alert"><b>Rückmeldung Ausbilder:</b>&nbsp;{w.feedback}</div>}
+      {w.status === 'abgegeben' && <div className="lockbar row"><Icon d={I.lock} size={18} /> Abgegeben{w.submittedAt ? ' am ' + fmtStamp(w.submittedAt) : ''}. Wartet auf Bestätigung{profile.ausbilder_name ? ' von ' + profile.ausbilder_name : ''}. Bis dahin gesperrt.</div>}
+      {w.status === 'bestaetigt' && <div className="okbar row"><Icon d={I.check} size={18} /> Bestätigt{w.reviewedBy ? ' von ' + w.reviewedBy : ''}{w.reviewedAt ? ' am ' + fmtStamp(w.reviewedAt) : ''}.{w.feedback ? ' Anmerkung: ' + w.feedback : ''}</div>}
+      {w.status === 'zurueck' && <div className="alert"><span><b>Zurück{w.reviewedBy ? ' von ' + w.reviewedBy : ''}:</b> {w.feedback} <br />Überarbeite die Woche und gib sie danach erneut ab.</span></div>}
 
       <label className="field card" style={{ padding: 16 }}>Baustelle / Einsatzort dieser Woche
         <input value={site} disabled={locked} placeholder="z. B. Hauptstraße · Gehwegsanierung" onChange={(e) => setSite(e.target.value)} onBlur={() => site !== w.site && saveSite(site)} />
       </label>
 
-      <div className={'status ' + (w.fin ? 'st-done' : w.open ? 'st-open' : 'st-abs')} style={{ alignSelf: 'flex-start', fontSize: 15, padding: '8px 14px' }}>{hint}</div>
+      {!locked && <div className={'status ' + (w.fin ? 'st-done' : w.open ? 'st-open' : 'st-abs')} style={{ alignSelf: 'flex-start', fontSize: 15, padding: '8px 14px' }}>{hint}</div>}
 
       <div className="daylist">
         {w.days.map((d) => {
@@ -64,6 +69,17 @@ export default function WeekView({ w, profile, prev, next, go, saveSite, openAbs
           );
         })}
       </div>
+      {!locked && connected && (
+        <button className="btn" disabled={!w.fin || busy} onClick={async () => {
+          if (!confirm('KW ' + w.kw + ' an ' + (profile.ausbilder_name || 'deinen Ausbilder') + ' abgeben?\n\nDanach kannst du sie nicht mehr ändern, außer dein Ausbilder gibt sie zurück.')) return;
+          setBusy(true); setErr('');
+          try { await submit(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+        }}>
+          <Icon d={I.check} /> {w.status === 'zurueck' ? 'Erneut abgeben' : 'Woche abgeben'}{!w.fin ? ' (erst alle Tage fertig machen)' : ''}
+        </button>
+      )}
+      {err && <div className="alert" role="alert">{err}</div>}
+      {locked && <div className="row wrap"><button className="btn ghost small" onClick={() => go('#/druck/woche/' + w.monday)}><Icon d={I.print} size={18} /> PDF</button></div>}
       {!locked && (
         <div className="row wrap">
           <button className="btn ghost small" onClick={() => go('#/druck/woche/' + w.monday)}><Icon d={I.print} size={18} /> PDF</button>

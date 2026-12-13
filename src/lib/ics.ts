@@ -4,7 +4,7 @@ import { addDays, dow, today } from './dates';
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const IDX: Record<string, number> = { Mo: 0, Di: 1, Mi: 2, Do: 3, Fr: 4 };
 
-export function reminderIcs(abgabeTag: string, time = '17:00'): string {
+export function reminderIcs(abgabeTag: string, time = '17:00', everyWeeks = 1): string {
   const target = ((IDX[abgabeTag] ?? 4) + 6) % 7; // Tag vor der Abgabe
   const t = today();
   let first = addDays(t, (target - dow(t) + 7) % 7);
@@ -19,7 +19,7 @@ export function reminderIcs(abgabeTag: string, time = '17:00'): string {
     'DTSTAMP:' + stamp,
     'DTSTART;TZID=Europe/Berlin:' + dt,
     'DURATION:PT15M',
-    'RRULE:FREQ=WEEKLY;BYDAY=' + DAYS[target],
+    'RRULE:FREQ=WEEKLY;' + (everyWeeks > 1 ? 'INTERVAL=' + everyWeeks + ';' : '') + 'BYDAY=' + DAYS[target],
     'SUMMARY:Berichtsheft schreiben (EasyHeft)',
     'DESCRIPTION:Morgen ist Abgabe. Kurz die offenen Tage einsprechen: https://easyheft.vercel.app',
     'URL:https://easyheft.vercel.app',
@@ -28,8 +28,8 @@ export function reminderIcs(abgabeTag: string, time = '17:00'): string {
   ].join('\r\n');
 }
 
-export function downloadIcs(abgabeTag: string) {
-  const blob = new Blob([reminderIcs(abgabeTag)], { type: 'text/calendar;charset=utf-8' });
+export function downloadIcs(abgabeTag: string, everyWeeks = 1) {
+  const blob = new Blob([reminderIcs(abgabeTag, '17:00', everyWeeks)], { type: 'text/calendar;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'EasyHeft-Erinnerung.ics';

@@ -5,7 +5,7 @@ import { ABSENT, isDone, type DayEntry, type Profile, type Week, type WeekStatus
 export interface DayInfo { day: string; i: number; entry?: DayEntry; done: boolean; future: boolean; absent: boolean; }
 export interface WeekInfo {
   monday: string; kw: number; range: string; site: string; status: WeekStatus; feedback: string | null;
-  days: DayInfo[]; doneCount: number; dueCount: number; open: number; fin: boolean; hours: number; nr: number;
+  days: DayInfo[]; submittedAt: string | null; reviewedAt: string | null; reviewedBy: string | null; doneCount: number; dueCount: number; open: number; fin: boolean; hours: number; nr: number;
 }
 export type Data = { weeks: Record<string, Week>; entries: Record<string, DayEntry> };
 
@@ -31,6 +31,7 @@ export function weekInfo(monday: string, p: Profile, data: Data): WeekInfo {
   const startMonday = p.start_date ? mondayOf(p.start_date) : monday;
   return {
     monday, kw: isoWeek(monday), range: weekRange(monday), site: w?.site ?? '', status: w?.status ?? 'entwurf', feedback: w?.feedback ?? null,
+    submittedAt: w?.submitted_at ?? null, reviewedAt: w?.reviewed_at ?? null, reviewedBy: w?.reviewed_by_name ?? null,
     days, doneCount, dueCount: due.length, open: due.length - doneCount,
     fin: days.every((d) => d.done),
     hours: days.reduce((a, d) => a + (d.entry && !d.absent ? d.entry.hours : 0), 0),
@@ -52,3 +53,9 @@ export function streak(weeks: WeekInfo[]): number {
 }
 
 export const isLocked = (s: WeekStatus) => s === 'abgegeben' || s === 'bestaetigt';
+
+/** Fertige Wochen, die noch abgegeben werden können (nicht die laufende, außer sie ist schon komplett) */
+export const readyToSubmit = (weeks: WeekInfo[]) => weeks.filter((w) => (w.status === 'entwurf' || w.status === 'zurueck') && w.fin && w.days.length > 0);
+export const RHYTHM = (n: number) => (n <= 1 ? 'jede Woche' : 'alle ' + n + ' Wochen');
+/** ISO-Zeitstempel -> "12.12.2026" */
+export const fmtStamp = (ts: string | null) => (ts ? new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');

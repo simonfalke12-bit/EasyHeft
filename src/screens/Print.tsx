@@ -1,6 +1,6 @@
 // Druckansicht = PDF: Über "Drucken / Als PDF sichern" wird daraus eine PDF-Datei (iPad: Teilen → Drucken → PDF).
 import { MONTHS_LONG, NAMES7, fmtNum, parse, today, trainingInfo } from '../lib/dates';
-import type { Data, WeekInfo } from '../lib/model';
+import { fmtStamp, type Data, type WeekInfo } from '../lib/model';
 import type { Profile } from '../lib/types';
 import { Icon, I } from '../lib/ui';
 
@@ -66,7 +66,7 @@ export default function Print({ kind, profile, weeks, data, go }: { kind: Kind; 
           </table>
           <div className="psign">
             <div><div className="pline" />Datum, Unterschrift Auszubildende/r</div>
-            <div><div className="pline" />Datum, Unterschrift Ausbilder/in</div>
+            <div>{w.status === 'bestaetigt' && <div className="psigned">✓ Digital bestätigt{w.reviewedBy ? ' von ' + w.reviewedBy : ''}{w.reviewedAt ? ' am ' + fmtStamp(w.reviewedAt) : ''} (EasyHeft)</div>}<div className="pline" />Datum, Unterschrift Ausbilder/in</div>
           </div>
         </section>
       ))}

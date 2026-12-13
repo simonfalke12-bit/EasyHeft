@@ -1,5 +1,6 @@
 import { NAMES7, SHORTS7, addDays, dow, today, trainingInfo } from '../lib/dates';
-import { streak, type WeekInfo } from '../lib/model';
+import { useState } from 'react';
+import { RHYTHM, readyToSubmit, streak, type WeekInfo } from '../lib/model';
 import type { Profile } from '../lib/types';
 import { Icon, I, Ring } from '../lib/ui';
 import { downloadIcs } from '../lib/ics';
@@ -15,7 +16,12 @@ function nextDeadline(tag: string): string {
   return 'am ' + NAMES7[dow(d)];
 }
 
-export default function Home({ profile, weeks, go }: { profile: Profile; weeks: WeekInfo[]; go: (h: string) => void }) {
+interface Props {
+  profile: Profile; weeks: WeekInfo[]; go: (h: string) => void;
+  submit: (mondays: string[]) => Promise<void>; connect: (code: string) => Promise<void>; disconnect: () => Promise<void>;
+}
+
+export default function Home({ profile, weeks, go, submit, connect, disconnect }: Props) {
   const t = profile.start_date && profile.duration_months ? trainingInfo(profile.start_date, profile.duration_months) : null;
   const doneWeeks = weeks.filter((w) => w.fin).length;
   const openWeeks = weeks.filter((w) => w.open > 0);
@@ -54,19 +60,7 @@ export default function Home({ profile, weeks, go }: { profile: Profile; weeks: 
           ))}
           {openWeeks.length > 3 && <div className="muted" style={{ fontSize: 14 }}>und {openWeeks.length - 3} weitere Wochen</div>}
         </section>
-        <section className="card row" style={{ gap: 14, alignItems: 'flex-start' }}>
-          <div className="placeicon" style={{ background: 'var(--iconBg)', color: 'var(--iconFg)' }}><Icon d={I.bell} /></div>
-          <div>
-            <h2 style={{ fontSize: 18 }}>Nächste Abgabe {nextDeadline(profile.abgabe_tag)}</h2>
-            <div className="muted" style={{ fontSize: 15, marginTop: 4, lineHeight: 1.45 }}>
-              Abgabe jeden {NAMES7[DAYIDX[profile.abgabe_tag] ?? 4]}{profile.ausbilder_name ? ' bei ' + profile.ausbilder_name : ''}.
-            </div>
-            <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => downloadIcs(profile.abgabe_tag)}>
-              <Icon d={I.bell} size={18} /> Wöchentliche Erinnerung in den Kalender
-            </button>
-            <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>Erinnert dich jeden {NAMES7[((DAYIDX[profile.abgabe_tag] ?? 4) + 6) % 7]} um 17 Uhr, einen Tag vor der Abgabe.</div>
-          </div>
-        </section>
+        <AbgabeCard profile={profile} weeks={weeks} go={go} submit={submit} connect={connect} disconnect={disconnect} />
       </div>
 
       <button className="dayrow" onClick={() => go('#/export')}>
@@ -84,7 +78,7 @@ export default function Home({ profile, weeks, go }: { profile: Profile; weeks: 
 }
 
 function WeekCard({ w, onOpen }: { w: WeekInfo; onOpen: () => void }) {
-  const st = w.status === 'abgegeben' ? ['Abgegeben', 'st-lock'] : w.status === 'bestaetigt' ? ['Bestätigt', 'st-done'] : w.fin ? ['Fertig', 'st-done'] : w.open === 0 ? ['läuft', 'st-abs'] : [w.doneCount + '/' + w.dueCount, 'st-open'];
+  const st = w.status === 'abgegeben' ? ['Abgegeben', 'st-lock'] : w.status === 'zurueck' ? ['Zurück', 'st-open'] : w.status === 'bestaetigt' ? ['Bestätigt', 'st-done'] : w.fin ? ['Fertig', 'st-done'] : w.open === 0 ? ['läuft', 'st-abs'] : [w.doneCount + '/' + w.dueCount, 'st-open'];
   return (
     <button className="weekcard" onClick={onOpen} aria-label={'KW ' + w.kw + ' öffnen'}>
       <div className="row between" style={{ width: '100%' }}>
@@ -96,5 +90,64 @@ function WeekCard({ w, onOpen }: { w: WeekInfo; onOpen: () => void }) {
         {w.days.map((d) => <span key={d.day} className={'dot' + (d.absent ? ' abs' : d.done ? ' done' : d.future ? ' future' : '')} />)}
       </div>
     </button>
+  );
+}
+
+function AbgabeCard({ profile, weeks, go, submit, connect, disconnect }: Props) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const tagIdx = DAYIDX[profile.abgabe_tag] ?? 4;
+  const ready = readyToSubmit(weeks);
+  const waiting = weeks.filter((w) => w.status === 'abgegeben').length;
+  const back = weeks.filter((w) => w.status === 'zurueck');
+  const run = async (f: () => Promise<void>) => { setBusy(true); setErr(''); try { await f(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); } };
+  const connected = !!profile.trainer_id;
+
+  return (
+    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
+        <div className="placeicon" style={{ background: 'var(--iconBg)', color: 'var(--iconFg)' }}><Icon d={I.bell} /></div>
+        <div className="grow">
+          <h2 style={{ fontSize: 18 }}>Nächste Abgabe {nextDeadline(profile.abgabe_tag)}</h2>
+          <div className="muted" style={{ fontSize: 15, marginTop: 4, lineHeight: 1.45 }}>
+            Abgabe {RHYTHM(profile.abgabe_rhythmus_wochen)} am {NAMES7[tagIdx]}{profile.ausbilder_name ? ' bei ' + profile.ausbilder_name : ''}.
+          </div>
+        </div>
+      </div>
+
+      {connected ? <>
+        {back.map((w) => (
+          <button key={w.monday} className="alert" style={{ textAlign: 'left', cursor: 'pointer' }} onClick={() => go('#/woche/' + w.monday)}>
+            <span><b>KW {w.kw} zurückbekommen:</b> {w.feedback} <u>Ansehen</u></span>
+          </button>
+        ))}
+        {ready.length > 0 ? (
+          <button className="btn" disabled={busy} onClick={() => {
+            if (confirm((ready.length === 1 ? 'KW ' + ready[0].kw : ready.length + ' Wochen (KW ' + ready.map((w) => w.kw).join(', ') + ')') + ' an ' + (profile.ausbilder_name || 'deinen Ausbilder') + ' abgeben?\n\nDanach kannst du ' + 'sie nicht mehr ändern, außer dein Ausbilder gibt sie zurück.'))
+              run(() => submit(ready.map((w) => w.monday)));
+          }}>
+            <Icon d={I.check} /> {ready.length === 1 ? 'KW ' + ready[0].kw + ' abgeben' : ready.length + ' fertige Wochen abgeben'}
+          </button>
+        ) : <div className="muted" style={{ fontSize: 14 }}>Keine fertige Woche zum Abgeben. Erst alle Tage eintragen.</div>}
+        {waiting > 0 && <div className="muted" style={{ fontSize: 14 }}>{waiting === 1 ? '1 Woche wartet' : waiting + ' Wochen warten'} auf Bestätigung.</div>}
+      </> : (
+        <div className="hint" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span><b>Mit Ausbilder verbinden:</b> Dein Ausbilder findet in seinem EasyHeft-Konto einen 6-stelligen Code. Tipp ihn hier ein, dann kannst du deine Wochen digital abgeben.</span>
+          <div className="row" style={{ gap: 8 }}>
+            <input className="codeinput" aria-label="Code vom Ausbilder" placeholder="z. B. K7M2QX" maxLength={8} value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+            <button className="btn small" disabled={busy || code.replace(/\s/g, '').length < 6} onClick={() => run(() => connect(code))}>Verbinden</button>
+          </div>
+        </div>
+      )}
+      {err && <div className="alert" role="alert">{err}</div>}
+
+      <div className="row wrap" style={{ gap: 8 }}>
+        <button className="btn ghost small" onClick={() => downloadIcs(profile.abgabe_tag, profile.abgabe_rhythmus_wochen)}><Icon d={I.bell} size={18} /> Erinnerung in den Kalender</button>
+        {connected && <button className="btn ghost small" disabled={busy} onClick={() => { if (confirm('Verbindung zu ' + (profile.ausbilder_name || 'deinem Ausbilder') + ' trennen? Noch nicht bestätigte Abgaben gehen zurück in den Entwurf.')) run(disconnect); }}>Ausbilder wechseln</button>}
+      </div>
+      <div className="muted" style={{ fontSize: 13 }}>Die Kalender-Erinnerung kommt {profile.abgabe_rhythmus_wochen > 1 ? 'alle ' + profile.abgabe_rhythmus_wochen + ' Wochen am' : 'jeden'} {NAMES7[(tagIdx + 6) % 7]} um 17 Uhr, einen Tag vor der Abgabe.</div>
+    </section>
   );
 }

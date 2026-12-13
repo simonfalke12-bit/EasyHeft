@@ -23,8 +23,18 @@ export interface Profile {
   abgabe_rhythmus_wochen: number;
   trainer_id: string | null;
   setup_done: boolean;
+  invite_code?: string | null;
 }
-export interface Week { week_start: string; site: string; status: WeekStatus; feedback: string | null; }
+export interface Week {
+  week_start: string; site: string; status: WeekStatus; feedback: string | null;
+  submitted_at?: string | null; reviewed_at?: string | null; reviewed_by_name?: string | null;
+}
+/** Was ein Ausbilder von seinen Azubis sieht (nur abgegebene Wochen) */
+export interface TrainerData {
+  azubis: Profile[];
+  weeks: (Week & { user_id: string })[];
+  entries: (DayEntry & { user_id: string })[];
+}
 export interface DayEntry { day: string; place: Place; hours: number; text: string; notes: string; }
 
 export function isDone(e: DayEntry | undefined): boolean {
