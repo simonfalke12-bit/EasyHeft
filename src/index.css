@@ -174,3 +174,27 @@ textarea.fb:focus{outline:none;border-color:var(--brand)}
 
 /* Startseite für Betriebe */
 .topbtn{height:42px;padding:0 18px;border-radius:12px;background:#2F5BEA;color:#fff;font-weight:700;font-size:15px;display:inline-flex;align-items:center;text-decoration:none}
+
+/* Feinschliff: Rückmeldungen (DESIGN.md, Bewegung) */
+textarea.report.typing{border-color:var(--brand);box-shadow:0 0 0 4px var(--tint)}
+textarea.report{transition:border-color .3s ease,box-shadow .3s ease}
+.okfx{position:fixed;inset:0;z-index:30;display:grid;place-items:center;pointer-events:none;background:rgba(8,13,30,.18)}
+.okfx-box{display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--card);color:var(--ink);padding:28px 36px;border-radius:28px;box-shadow:0 40px 100px -30px rgba(8,13,30,.5),0 0 0 1px var(--line2);font-weight:600;font-size:18px}
+.okfx svg{width:72px;height:72px}
+.okfx circle{fill:var(--done)}
+.okfx path{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:no-preference){
+  .okfx{animation:okfx-bg 1.6s ease both}
+  .okfx-box{animation:okfx-in 1.6s cubic-bezier(.2,.9,.25,1) both}
+  .okfx circle{transform-origin:center;animation:okfx-c .5s cubic-bezier(.2,.9,.25,1) both}
+  .okfx path{stroke-dasharray:40;stroke-dashoffset:40;animation:okfx-p .45s .25s ease-out forwards}
+  @keyframes okfx-bg{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+  @keyframes okfx-in{0%{opacity:0;transform:scale(.92)}14%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:scale(.98)}}
+  @keyframes okfx-c{from{transform:scale(.6)}to{transform:none}}
+  @keyframes okfx-p{to{stroke-dashoffset:0}}
+  .dot.pop{animation:dot-pop .9s .25s cubic-bezier(.2,.9,.25,1) both}
+  @keyframes dot-pop{0%{background:var(--line2);transform:scale(.7)}60%{background:var(--done);transform:scale(1.25);box-shadow:0 0 0 6px rgba(34,197,94,.2)}100%{transform:none;box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+  .status.pop{animation:st-pop .8s .15s cubic-bezier(.2,.9,.25,1) both}
+  @keyframes st-pop{0%{transform:scale(.85);opacity:.4}60%{transform:scale(1.08);opacity:1}100%{transform:none}}
+}
+@media (prefers-reduced-motion:reduce){.okfx path{stroke-dashoffset:0}}

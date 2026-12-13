@@ -73,3 +73,9 @@ Weiche Kurve für Bewegungen: `cubic-bezier(.2, .9, .25, 1)`, 0.45s.
 - Übersichts-Kopf („Hallo …“): Nacht mit blauem Lichtschein, weißer Knopf.
 - Hauptknöpfe, Auswahl, Fortschritt: Blau `#2F5BEA`. Tagespunkte grün, „offen“ gedecktes Rot (unverändert).
 - Browserleiste (theme-color) und PDF-Akzent im selben Blau bzw. Nacht.
+
+### Rückmeldungen in der App (14.12.)
+- KI-Text erscheint Wort für Wort in ca. 1,2 s, Textfeld leuchtet dabei blau. Gespeichert wird immer der ganze Text.
+- Nach dem Speichern leuchtet der Tagespunkt (Übersicht) bzw. „Fertig“ (Woche) kurz grün auf.
+- Woche abgeben / bestätigen: grünes Häkchen in einer Karte, 1,6 s, dann weg.
+- App-Symbol: blauer Verlauf `#4A76F5` → `#1E3FB8` mit weißem Heft.

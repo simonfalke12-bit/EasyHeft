@@ -4,6 +4,7 @@ import { ABSENT, PLACES, type DayEntry, type Place } from '../lib/types';
 import { Icon, I, PLACE_ICON } from '../lib/ui';
 import { splitBullets, useSpeech } from '../lib/speech';
 import { aiReport } from '../lib/ai';
+import { markSaved } from '../lib/fx';
 
 interface Props {
   day: string; beruf: string; entry?: DayEntry; locked: boolean; prevDay?: string; nextDay?: string; lastDone?: DayEntry;
@@ -21,9 +22,27 @@ export default function DayView({ day, beruf, entry, locked, prevDay, nextDay, l
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const loaded = useRef(day);
+  // Neuer KI-Text erscheint Wort für Wort (nur Anzeige; gespeichert wird immer der ganze Text)
+  const [typing, setTyping] = useState<string | null>(null);
+  const typeTimer = useRef<number | undefined>(undefined);
+  const stopTyping = () => { window.clearInterval(typeTimer.current); setTyping(null); };
+  function typeIn(full: string) {
+    window.clearInterval(typeTimer.current);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyping(null); return; }
+    const parts = full.split(/(\s+)/);
+    const step = Math.max(2, Math.ceil(parts.length / 55));
+    let i = 0;
+    setTyping('');
+    typeTimer.current = window.setInterval(() => {
+      i += step;
+      if (i >= parts.length) { window.clearInterval(typeTimer.current); setTyping(null); }
+      else setTyping(parts.slice(0, i).join(''));
+    }, 22);
+  }
+  useEffect(() => () => window.clearInterval(typeTimer.current), []);
   useEffect(() => {
     loaded.current = day;
-    setPlace(entry?.place ?? 'Betrieb'); setHours(entry?.hours ?? 8); setText(entry?.text ?? ''); setNotes(entry?.notes ?? ''); setErr(''); setGenNote(''); speech.stop();
+    setPlace(entry?.place ?? 'Betrieb'); setHours(entry?.hours ?? 8); setText(entry?.text ?? ''); setNotes(entry?.notes ?? ''); setErr(''); setGenNote(''); speech.stop(); stopTyping();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);
 
@@ -36,7 +55,7 @@ export default function DayView({ day, beruf, entry, locked, prevDay, nextDay, l
     if (text.trim() && !confirm('Den vorhandenen Text durch einen neuen ersetzen?')) return;
     speech.stop(); setGen(true); setGenNote('');
     const r = await aiReport(bullets, NAMES7[dow(day)], place, beruf);
-    setText(r.text); setGenNote(r.note ?? ''); setGen(false);
+    setText(r.text); setGenNote(r.note ?? ''); setGen(false); typeIn(r.text);
   }
   const canSave = !locked && (absent || text.trim().length > 0 || !!entry);
 
@@ -45,8 +64,9 @@ export default function DayView({ day, beruf, entry, locked, prevDay, nextDay, l
     if (!dirty || (!absent && !text.trim() && !entry)) { if (then) go(then); return; }
     setBusy(true); setErr('');
     try {
-      speech.stop();
+      speech.stop(); stopTyping();
       await save({ day, place, hours: absent ? 0 : hours, text: absent ? '' : text.trim(), notes: absent ? '' : notes.trim() });
+      markSaved(day);
       if (then) go(then); else onSaved(day);
     } catch (x) { setErr((x as Error).message); }
     finally { setBusy(false); }
@@ -118,7 +138,7 @@ export default function DayView({ day, beruf, entry, locked, prevDay, nextDay, l
             )}
           </div>
           <label className="field">Berichtstext
-            <textarea className="report" disabled={locked} value={text} onChange={(e) => setText(e.target.value)}
+            <textarea className={'report' + (typing !== null ? ' typing' : '')} disabled={locked} readOnly={typing !== null} value={typing ?? text} onChange={(e) => { stopTyping(); setText(e.target.value); }}
               placeholder={place === 'Berufsschule' ? 'z. B. Lernfeld 7: Entwässerung von Verkehrsflächen …' : 'Hier erscheint dein fertiger Text. Du kannst ihn auch direkt selbst schreiben.'} />
           </label>
           {genNote && <div className="muted" style={{ fontSize: 14 }}>{genNote}</div>}
