@@ -163,7 +163,7 @@ export default function App() {
       )}
       <header className={landing ? 'top lp-top' : 'top'}>
         <button className="logo" onClick={() => go('#/')} aria-label="EasyHeft Startseite">
-          <span className="mark"><Icon d={I.book} size={20} stroke="#1D4ED8" /></span>
+          <span className="mark"><Icon d={I.book} size={20} stroke="#2F5BEA" /></span>
           <span><b>Easy</b>Heft</span>
         </button>
         <div className="topright">

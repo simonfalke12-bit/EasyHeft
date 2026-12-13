@@ -1,8 +1,4 @@
 import { useEffect, useRef } from 'react';
-import '@fontsource/geist/latin-400.css';
-import '@fontsource/geist/latin-500.css';
-import '@fontsource/geist/latin-600.css';
-import '@fontsource/geist/latin-700.css';
 import '../landing.css';
 import { Icon, I } from '../lib/ui';
 import { LegalLinks } from './Legal';

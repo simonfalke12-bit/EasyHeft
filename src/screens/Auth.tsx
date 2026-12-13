@@ -37,7 +37,7 @@ export default function Auth({ theme, setTheme, mode0 = 'register', role0 = 'azu
   }
 
   return (
-    <div className="center">
+    <div className="center authbg">
       <form className="authbox" onSubmit={submit}>
         <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
           <div style={{ width: 80, height: 80, borderRadius: 22, background: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -101,7 +101,7 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
     try { await store.updatePassword(pw); onDone(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   }
   return (
-    <div className="center">
+    <div className="center authbg">
       <form className="authbox" onSubmit={submit}>
         <h1>Neues Passwort festlegen</h1>
         <label className="field">Neues Passwort<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="mindestens 6 Zeichen" /></label>

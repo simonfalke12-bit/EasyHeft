@@ -1,6 +1,7 @@
-# EasyHeft – Design der Startseite
+# EasyHeft – Design
 
-Gilt für die Startseite für Betriebe (`src/screens/Landing.tsx`, `src/landing.css`).
+Gilt für die Startseite für Betriebe (`src/screens/Landing.tsx`, `src/landing.css`) und seit 14.12. auch für die App
+(Farben und Schrift in `src/index.css`, Klassen `.l` hell und `.d` dunkel).
 Gewählt von Simon am 13.12.2026 (Entwurf 4: Basis „Live-Ablauf“, Überschrift zentriert).
 Referenz für die Stimmung: Revolut (tiefes Blau oben, darunter ruhiges Weiß).
 
@@ -35,7 +36,7 @@ Lichtschein im Kopf: zwei weiche radiale Verläufe in Blau über Nacht, keine ha
 - Große Überschriften eng gesetzt: H1 `clamp(38px, 6.4vw, 80px)`, Zeilenhöhe 1.02, Laufweite −0.045em.
 - H2 `clamp(30px, 3.6vw, 46px)`, Laufweite −0.03em. H3 20px, −0.015em. Fließtext 17px, Zeilenhöhe 1.6.
 - Keine Großbuchstaben-Etiketten, keine einzelnen eingefärbten Wörter in Überschriften.
-- Die App selbst nutzt weiter Inter + Space Grotesk.
+- Die App nutzt ebenfalls Geist (Inter nur als Ersatz).
 
 ## Abstände und Formen
 
@@ -64,3 +65,11 @@ Weiche Kurve für Bewegungen: `cubic-bezier(.2, .9, .25, 1)`, 0.45s.
 - Hell und dunkel lesbar.
 - Tastatur: sichtbarer Fokusrahmen auf allen Links und Knöpfen.
 - Texte der Seite unverändert, außer was Simon freigegeben hat.
+
+## App (Anmelden, Übersicht, Woche, Tag, Ausbilder)
+
+- Kopfzeile: Nacht `#080D1E` mit leichtem blauen Lichtschein oben rechts.
+- Anmelden/Registrieren/Passwort: dunkle Bühne mit Lichtschein, Formular als weiße Karte (Rundung 28px).
+- Übersichts-Kopf („Hallo …“): Nacht mit blauem Lichtschein, weißer Knopf.
+- Hauptknöpfe, Auswahl, Fortschritt: Blau `#2F5BEA`. Tagespunkte grün, „offen“ gedecktes Rot (unverändert).
+- Browserleiste (theme-color) und PDF-Akzent im selben Blau bzw. Nacht.
